@@ -92,15 +92,16 @@ def confusao(modelo, dataset, nomes, cena_de, margem, lote, dev):
     interior = None
     for i in range(0, len(nomes), lote):
         bloco = nomes[i:i + lote]
-        imgs, rots = dados.carregar(dataset, bloco)
-        x = torch.from_numpy(imgs).to(dev)
+        imgs, rots = dados.carregar(dataset, bloco, np.float16)
+        x = torch.from_numpy(imgs).to(
+            dev, dtype=torch.float16 if dev.type == "cuda" else torch.float32)
         y = torch.from_numpy(rots).to(dev).long()
         if interior is None:
             h, w = y.shape[1:]
             interior = torch.zeros(h, w, dtype=torch.bool, device=dev)
             interior[margem:h - margem, margem:w - margem] = True
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            pred = modelo(x.float()).argmax(1)
+            pred = modelo(x).argmax(1)
         for k in range(len(bloco)):
             valido = y[k] != dados.IGNORE
             for e in escopos:

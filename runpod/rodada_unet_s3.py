@@ -12,6 +12,11 @@ Uso (no WSL, a partir de Models/; também vale dentro do Pod):
     --ndvi Data/dados/spot5/jatai/original/NDVI_Temporal_Landsat5_Jatai_2007_2008.tif \
     --cena jatai
 
+  ../Data/.venv/bin/python -u ../runpod/rodada_unet_s3.py \
+    --dataset spot5_jatai_v28_7b_v1v2 --nome unetpp_spot5_jatai_v28 \
+    --imagem Data/dados/spot5/jatai/original/jatai_spot5_mosaico_7b_29_11.tif \
+    --imagem-chunks --multiband --cena jatai
+
 Credenciais S3 vêm do perfil runpod em ~/.aws/credentials ou das variáveis
 AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY. RUNPOD_VOLUME_ID e RUNPOD_DATACENTER
 selecionam o volume; não precisam coincidir com a região da GPU.
@@ -27,6 +32,7 @@ import sys
 import time
 
 from botocore.exceptions import ClientError
+from chunks_s3 import baixar_chunks
 from subir import baixar, cliente, enviar
 
 
@@ -75,7 +81,13 @@ def main():
     ap.add_argument("--nome", required=True)
     ap.add_argument("--architecture", choices=["unet", "unetpp"], default="unetpp")
     ap.add_argument("--imagem", required=True, type=relativo)
-    ap.add_argument("--ndvi", required=True, type=relativo)
+    ap.add_argument("--imagem-chunks", action="store_true",
+                    help="baixa --imagem do prefixo .parts/ e confere SHA-256")
+    ap.add_argument("--ndvi", type=relativo)
+    ap.add_argument("--multiband", action="store_true",
+                    help="--imagem ja contem as bandas do dataset, na ordem da receita")
+    ap.add_argument("--ndvi-std-zscore", type=relativo,
+                    help="raster antigo de NDVI_stdDev em z-score que substitui a 7a banda")
     ap.add_argument("--cena", required=True)
     ap.add_argument("--volume", default=os.environ.get("RUNPOD_VOLUME_ID"))
     ap.add_argument("--datacenter", default=os.environ.get("RUNPOD_DATACENTER"))
@@ -106,6 +118,10 @@ def main():
     ap.add_argument("--continuar-treino", action="store_true",
                     help="retoma do ultimo.pth local após uma interrupção")
     a = ap.parse_args()
+    if a.multiband and (a.ndvi or a.ndvi_std_zscore):
+        ap.error("--multiband usa so --imagem; remova --ndvi/--ndvi-std-zscore")
+    if not a.multiband and not a.ndvi:
+        ap.error("sem --multiband, informe --ndvi")
     if not a.volume or not a.datacenter:
         ap.error("faltou --volume/--datacenter ou RUNPOD_VOLUME_ID/RUNPOD_DATACENTER")
     if any("/" in x or "\\" in x or x in ("", ".", "..")
@@ -168,10 +184,16 @@ def main():
         t0 = time.monotonic()
         baixar_entrada(dataset_key)
         receita = json.loads((dataset / "receita.json").read_text(encoding="utf-8"))
-        esperadas = ["PAN", "GLCM_Entropia", "Rugosidade_STD_Gradiente",
-                     "NDVI_median", "NDVI_min", "NDVI_max", "NDVI_stdDev"]
-        if receita["bandas"] != esperadas:
-            raise ValueError("dataset não tem as sete bandas na ordem esperada")
+        if a.multiband:
+            if (len(receita["bandas"]) != 7 or
+                    not all(nome in receita["normalizacao"][k]
+                            for k in ("media", "desvio") for nome in receita["bandas"])):
+                raise ValueError("dataset multibanda sem as sete bandas e suas estatisticas")
+        else:
+            esperadas = ["PAN", "GLCM_Entropia", "Rugosidade_STD_Gradiente",
+                         "NDVI_median", "NDVI_min", "NDVI_max", "NDVI_stdDev"]
+            if receita["bandas"] != esperadas:
+                raise ValueError("dataset não tem as sete bandas na ordem esperada")
         if not (dataset / "splits" / "treino.txt").is_file():
             raise FileNotFoundError("dataset sem splits/treino.txt")
         n_imagens = len(list((dataset / "images").glob("*.tif")))
@@ -235,8 +257,15 @@ def main():
                      "--batch-size", str(a.lote_val)], log)
         salvar_etapa()
 
-        baixar_entrada(a.imagem, esperar_s=1800)
-        baixar_entrada(a.ndvi)
+        if a.imagem_chunks:
+            baixar_entrada(a.imagem + ".parts/manifest.json", esperar_s=1800)
+            baixar_chunks(cli, a.volume, a.imagem, RAIZ / a.imagem)
+        else:
+            baixar_entrada(a.imagem, esperar_s=1800)
+        if a.ndvi:
+            baixar_entrada(a.ndvi)
+        if a.ndvi_std_zscore:
+            baixar_entrada(a.ndvi_std_zscore)
         mapa.mkdir(parents=True, exist_ok=True)
         piloto = run / ("cena_" + a.cena + "_piloto")
         piloto.mkdir(exist_ok=True)
@@ -247,9 +276,13 @@ def main():
         base_infer = [PY, "-u", "unet_cnn/inferencia_cena.py",
                       "--modelo", str(run / "modelo_melhor.pth"),
                       "--dataset", str(dataset), "--cena", a.cena,
-                      "--ndvi-temporal", str(RAIZ / a.ndvi),
-                      "--passo", str(a.passo), "--lote", str(a.lote_inferencia),
-                      "--texturas-gpu"]
+                      "--passo", str(a.passo), "--lote", str(a.lote_inferencia)]
+        if a.multiband:
+            base_infer.append("--multiband")
+        else:
+            base_infer += ["--ndvi-temporal", str(RAIZ / a.ndvi), "--texturas-gpu"]
+        if a.ndvi_std_zscore:
+            base_infer += ["--ndvi-std-zscore", str(RAIZ / a.ndvi_std_zscore)]
         if not (piloto / "classes.tif").is_file():
             comando(base_infer + ["--imagem", str(recorte), "--saida", str(piloto),
                                  "--ladrilho", "1024"], log)

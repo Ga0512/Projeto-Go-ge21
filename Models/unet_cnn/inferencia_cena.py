@@ -98,6 +98,44 @@ def bandas(pan, valido, st, janela, niveis, dev=None):
     return np.stack([z(pan, "pan"), z(ent, "glcm"), z(rug, "rugosidade")]).astype(np.float32)
 
 
+def ler_mosaico_multibanda(ds, receita, x0, y0, w, h):
+    """Le e normaliza o mosaico com as mesmas estatisticas do dataset de patches."""
+    nomes = receita["bandas"]
+    stats = receita["normalizacao"]
+    if ds.RasterCount != len(nomes):
+        raise ValueError("mosaico tem %d bandas; receita espera %d" %
+                         (ds.RasterCount, len(nomes)))
+    media = np.asarray([stats["media"][n] for n in nomes], np.float32)
+    desvio = np.asarray([stats["desvio"][n] for n in nomes], np.float32)
+    if not np.isfinite(media).all() or not np.isfinite(desvio).all() or (desvio <= 0).any():
+        raise ValueError("normalizacao multibanda invalida na receita")
+    raw = ds.ReadAsArray(x0, y0, w, h).astype(np.float32)
+    valido = np.isfinite(raw).all(axis=0) & (raw > 0).all(axis=0)
+    x = (raw - media[:, None, None]) / desvio[:, None, None]
+    x[:, ~valido] = 0
+    return x, valido
+
+
+def ler_ndvi_fusionado(stack, receita, x0, y0, w, h):
+    """Le as quatro bandas fusionadas e repete o z-score do dataset v33."""
+    nomes = ("NDVI_median", "NDVI_min", "NDVI_max", "NDVI_stdDev")
+    stats = receita["derivado_de"]["media_desvio_ndvi"]
+    raw = np.stack([stack.GetRasterBand(i).ReadAsArray(x0, y0, w, h)
+                    for i in range(4, 8)]).astype(np.float32)
+    valido = np.isfinite(raw).all(axis=0)
+    for j in range(4):
+        nodata = stack.GetRasterBand(j + 4).GetNoDataValue()
+        if nodata is not None:
+            valido &= raw[j] != nodata
+    media = np.asarray([stats[n]["media"] for n in nomes], dtype=np.float32)
+    desvio = np.asarray([stats[n]["desvio"] for n in nomes], dtype=np.float32)
+    if np.any(desvio <= 0):
+        raise ValueError("desvio NDVI invalido na receita")
+    extras = (raw - media[:, None, None]) / desvio[:, None, None]
+    extras[:, ~valido] = 0
+    return extras
+
+
 def aplicar_fusao_pan_ndvi(x, receita):
     """Reproduz no mapa inteiro os seis atributos do dataset v30."""
     fusao = receita.get("fusao_pan_ndvi")
@@ -221,9 +259,13 @@ def prever(modelo, X, passo, lote, dev, margem, bloco_col=0):
     w = peso_janela(P, margem).to(dev)
     soma, peso = None, torch.zeros(Hp, Wp, device=dev)
     jan = [(y, x) for y in posicoes(Hp, P, passo) for x in posicoes(Wp, P, passo)]
+    dtype_entrada = torch.float16 if dev.type == "cuda" else torch.float32
     for i in range(0, len(jan), lote):
         bloco = jan[i:i + lote]
-        xb = torch.stack([Xt[:, y:y + P, x:x + P] for y, x in bloco]).to(dev)
+        # O TIFF pode ser Float32; a GPU recebe o lote em Float16, como no treino.
+        # Na CPU mantemos Float32 para corresponder aos pesos do modelo.
+        xb = torch.stack([Xt[:, y:y + P, x:x + P] for y, x in bloco]).to(
+            dev, dtype=dtype_entrada)
         with torch.autocast("cuda", dtype=torch.bfloat16):
             pr = modelo(xb).float().softmax(1)
         if soma is None:
@@ -339,6 +381,12 @@ def main():
     ap.add_argument("--ndvi-std-zscore", default=None, metavar="RASTER",
                     help="substitui a sétima banda por um GeoTIFF de NDVI_stdDev "
                          "já em z-score; requer --ndvi-temporal")
+    ap.add_argument("--stack-fusionado", default=None, metavar="VRT",
+                    help="VRT de 7 bandas do dataset v33; le quatro NDVIs "
+                         "fusionados e aplica o z-score da receita")
+    ap.add_argument("--multiband", action="store_true",
+                    help="--imagem ja contem todas as bandas na ordem da receita; "
+                         "usa o z-score do dataset, sem recalcular texturas ou NDVI")
     ap.add_argument("--saida", default=None, help="pasta de saida")
     ap.add_argument("--faixa", type=int, default=1024, help="linhas por faixa")
     ap.add_argument("--overlap", type=int, default=300,
@@ -367,10 +415,16 @@ def main():
         ap.error("use --texturas-gpu ou --texturas-cpu, nao ambos")
     if args.banda_extra and args.ndvi_temporal:
         ap.error("use --banda-extra ou --ndvi-temporal, nao ambos")
+    if args.stack_fusionado and (args.banda_extra or args.ndvi_temporal or args.ndvi_std_zscore):
+        ap.error("--stack-fusionado nao combina com outras fontes NDVI")
     if args.ndvi_std_zscore and not args.ndvi_temporal:
         ap.error("--ndvi-std-zscore exige --ndvi-temporal")
     if args.ate_col and not args.ladrilho:
         ap.error("--ate-col exige --ladrilho")
+    if args.multiband and (not args.ladrilho or args.texturas is not None or
+                           args.texturas_gpu or args.texturas_cpu or args.banda_extra or
+                           args.ndvi_temporal or args.ndvi_std_zscore or args.stack_fusionado):
+        ap.error("--multiband exige --ladrilho e dispensa todas as outras fontes de bandas")
     t_inicio = time.monotonic()
 
     run = os.path.dirname(os.path.abspath(args.modelo))
@@ -390,8 +444,11 @@ def main():
     gpu_texturas = (args.texturas_gpu or
                     (not args.texturas_cpu and
                      torch.cuda.get_device_properties(dev).total_memory >= 20 * 1024 ** 3))
-    print("[texturas] calculo na %s" % ("GPU" if gpu_texturas else "CPU"),
-          flush=True)
+    if args.multiband:
+        print("[bandas] mosaico multibanda; normalizacao do receita.json", flush=True)
+    else:
+        print("[texturas] calculo na %s" % ("GPU" if gpu_texturas else "CPU"),
+              flush=True)
     modelo, ck, arq, base = carregar_modelo(args.modelo, dev, N)
     extra_src = None
     if args.banda_extra:
@@ -431,14 +488,32 @@ def main():
     fusao = receita.get("fusao_pan_ndvi")
     if fusao and (ndvi_vrts is None or extra_src is not None):
         raise SystemExit("dataset fundido exige --ndvi-temporal e dispensa --banda-extra")
-    canais_entrada = (6 if fusao else
-                      3 + int(extra_src is not None) + (4 if ndvi_vrts else 0))
+    canais_entrada = (len(receita["bandas"]) if args.multiband else
+                      6 if fusao else
+                      3 + int(extra_src is not None) +
+                      (4 if ndvi_vrts or args.stack_fusionado else 0))
     if canais_entrada != canais_esperados:
         raise SystemExit("modelo espera %d bandas; entrada montaria %d"
                          % (canais_esperados, canais_entrada))
     ds = gdal.Open(args.imagem)
+    if ds is None:
+        raise FileNotFoundError(args.imagem)
+    if args.multiband and ds.RasterCount != canais_entrada:
+        raise SystemExit("mosaico tem %d bandas; modelo espera %d" %
+                         (ds.RasterCount, canais_entrada))
     W, H = ds.RasterXSize, ds.RasterYSize
     gt, proj = ds.GetGeoTransform(), ds.GetProjection()
+    stack_fusionado = None
+    if args.stack_fusionado:
+        if "media_desvio_ndvi" not in receita.get("derivado_de", {}):
+            raise SystemExit("--stack-fusionado requer estatisticas v33 na receita")
+        stack_fusionado = gdal.Open(args.stack_fusionado)
+        if (stack_fusionado is None or stack_fusionado.RasterCount != 7 or
+                (stack_fusionado.RasterXSize, stack_fusionado.RasterYSize) != (W, H) or
+                stack_fusionado.GetGeoTransform() != gt or
+                stack_fusionado.GetProjection() != proj):
+            raise SystemExit("--stack-fusionado deve ter 7 bandas na grade da PAN")
+        print("[stack-fusionado] quatro NDVIs do VRT; z-score da receita", flush=True)
     banda = ds.GetRasterBand(1)
     nd = banda.GetNoDataValue()
 
@@ -451,9 +526,14 @@ def main():
     if nome_cena is None:
         raise SystemExit("nao identifiquei a cena pelo caminho; use --cena (opcoes: %s)"
                          % ", ".join(receita["resultado"]["por_cena"]))
-    st = receita["resultado"]["por_cena"][nome_cena]["estatisticas"]
-    print("[cena] %s | %dx%d = %.1f Mpx | estatisticas do receita (p2=%.1f p98=%.1f)"
-          % (nome_cena, W, H, W * H / 1e6, st["p2"], st["p98"]), flush=True)
+    if args.multiband:
+        st = receita["normalizacao"]
+        print("[cena] %s | %dx%d = %.1f Mpx | z-score de %d bandas"
+              % (nome_cena, W, H, W * H / 1e6, canais_entrada), flush=True)
+    else:
+        st = receita["resultado"]["por_cena"][nome_cena]["estatisticas"]
+        print("[cena] %s | %dx%d = %.1f Mpx | estatisticas do receita (p2=%.1f p98=%.1f)"
+              % (nome_cena, W, H, W * H / 1e6, st["p2"], st["p98"]), flush=True)
 
     tex, tex_oe = None, None
     if args.texturas is not None:
@@ -525,7 +605,11 @@ def main():
                         print("  ladrilho %5d/%d  x=%d y=%d | sem dado"
                               % (n_faixas, total, x0, y0), flush=True)
                     continue
-                if tex is None:
+                if args.multiband:
+                    X, valido = ler_mosaico_multibanda(ds, receita, xa, ya,
+                                                       xb - xa, yb - ya)
+                    miolo = valido[iy:iy + (y1 - y0), ix:ix + (x1 - x0)]
+                elif tex is None:
                     X = bandas(pan, valido, st, par["janela"], par["niveis"],
                                dev if gpu_texturas else None)
                 else:
@@ -544,6 +628,9 @@ def main():
                         extras[3] = ler_extra(std_antigo, proj, gt, xa, ya,
                                               xb - xa, yb - ya)
                     X = np.concatenate([X, extras], 0)
+                if stack_fusionado is not None:
+                    X = np.concatenate([X, ler_ndvi_fusionado(
+                        stack_fusionado, receita, xa, ya, xb - xa, yb - ya)], 0)
                 X = aplicar_fusao_pan_ndvi(X, receita)
                 X[:, ~valido] = 0
                 t = time.monotonic()
@@ -575,6 +662,7 @@ def main():
                        "dataset": dataset, "passo": args.passo,
                        "ladrilho": args.ladrilho, "margem_peso": margem_peso,
                        "texturas": args.texturas, "ndvi_temporal": args.ndvi_temporal,
+                       "stack_fusionado": args.stack_fusionado,
                        "ndvi_std_zscore": args.ndvi_std_zscore,
                        "classes": dados.CLASS_NOMES, "repr_codigo": dados.REPR_CODIGO,
                        "estatisticas": st, "blocos": n_unidas,
@@ -621,6 +709,9 @@ def main():
             if std_antigo is not None:
                 extras[3] = ler_extra(std_antigo, proj, gt, 0, ya, W, yb - ya)
             X = np.concatenate([X, extras], 0)
+        if stack_fusionado is not None:
+            X = np.concatenate([X, ler_ndvi_fusionado(
+                stack_fusionado, receita, 0, ya, W, yb - ya)], 0)
         X = aplicar_fusao_pan_ndvi(X, receita)
         X[:, ~valido] = 0
         t = time.monotonic()
@@ -653,6 +744,7 @@ def main():
                    "imagem": os.path.abspath(args.imagem), "cena": nome_cena,
                    "dataset": dataset, "passo": args.passo, "margem_peso": margem_peso,
                    "texturas": args.texturas, "classes": dados.CLASS_NOMES,
+                   "stack_fusionado": args.stack_fusionado,
                    "repr_codigo": dados.REPR_CODIGO, "estatisticas": st,
                    "fusao_pan_ndvi": fusao,
                    "faixas": n_unidas, "px_classificados": px_feitos,
