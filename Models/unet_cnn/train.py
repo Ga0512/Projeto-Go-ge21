@@ -242,6 +242,33 @@ def relatar_reamostragem(pesos, frac, cenas, n_classes, k, alvo=None):
           % (pesos.max() * n, 100 * ef, n), flush=True)
 
 
+def ajustar_amostragem_classes(pesos, frac, peso_agua, peso_veg,
+                              presenca_min=0.01):
+    """Sorteio leve por presenca de classe; preserva o total de sorteios/epoca.
+
+    Para patches com ambas as classes, usa o maior peso, sem multiplicar os
+    fatores. A regra atua somente no treino; validacao e teste ficam intactos.
+    """
+    if len(frac) != len(pesos) or frac.shape[1] != 3:
+        raise ValueError("amostragem de agua/vegetacao exige tres classes")
+    agua = frac[:, 2] >= presenca_min
+    veg = frac[:, 0] >= presenca_min
+    fator = np.ones(len(pesos), dtype=np.float64)
+    fator[veg] = np.maximum(fator[veg], peso_veg)
+    fator[agua] = np.maximum(fator[agua], peso_agua)
+    antes = pesos.copy()
+    pesos = pesos * fator
+    pesos /= pesos.sum()
+    for nome, grupo in (("agua", agua), ("vegetacao", veg)):
+        print("[sampling] %s: %d patches | %.2f%% -> %.2f%% dos sorteios"
+              % (nome, int(grupo.sum()), 100 * antes[grupo].sum(),
+                 100 * pesos[grupo].sum()), flush=True)
+    ef = 1.0 / float((pesos ** 2).sum()) / len(pesos)
+    print("[sampling] agua=%.2fx vegetacao=%.2fx | amostra efetiva %.1f%%"
+          % (peso_agua, peso_veg, 100 * ef), flush=True)
+    return pesos
+
+
 def faixa_fronteira(y, raio):
     """bool (B,H,W): pixels a <= `raio` da fronteira entre classes do ROTULO.
 
@@ -490,6 +517,10 @@ def main():
                          "pico de 3,4x no sorteio; k=8 chega a 47,6%% com 6,0x; "
                          "k=20 a 66,9%% com 9,2x e amostra efetiva de 29%%. "
                          "0 desliga -- ver pesos_reamostragem()")
+    ap.add_argument("--sampling-water-weight", type=float, default=1.0,
+                    help="peso de sorteio para patch com >=1%% de agua; 1 desliga")
+    ap.add_argument("--sampling-veg-weight", type=float, default=1.0,
+                    help="peso de sorteio para patch com >=1%% de vegetacao; 1 desliga")
     ap.add_argument("--amostras-por-epoca", type=int, default=None,
                     help="numero de sorteios por epoca com --reamostrar. "
                          "Use para comparar datasets de tamanhos diferentes "
@@ -554,6 +585,10 @@ def main():
     ap.add_argument("--min-livre-c-gb", type=float, default=1.0,
                     help="trava: para se o C: (/mnt/c) ficar abaixo disso")
     args = ap.parse_args()
+    if args.sampling_water_weight < 1 or args.sampling_veg_weight < 1:
+        ap.error("pesos de sorteio devem ser >= 1")
+    if (args.sampling_water_weight > 1 or args.sampling_veg_weight > 1) and not args.reamostrar:
+        ap.error("sampling-water-weight/sampling-veg-weight exigem --reamostrar")
 
     dados.configurar(args.dataset, args.juntar_agua)   # nº de classes seguem o dataset (v13=4, v15=3)
     N = dados.N_CLASSES
@@ -634,6 +669,10 @@ def main():
                                                   args.reamostrar_k)
         relatar_reamostragem(pesos, frac_tr, cenas["treino"], N,
                              args.reamostrar_k, alvo)
+        if args.sampling_water_weight > 1 or args.sampling_veg_weight > 1:
+            pesos = ajustar_amostragem_classes(
+                pesos, frac_tr, args.sampling_water_weight,
+                args.sampling_veg_weight)
 
     modelo = build_model(args.architecture, X["treino"].shape[1], N, args.base,
                          args.attention_input, args.attention_encoder,
