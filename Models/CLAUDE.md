@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**Registro histórico:** as seções que descrevem o “estado atual (out/2026)” e os runs v11–v15 não representam os experimentos mais recentes. Para executar, use o [README principal](../README.md), o `receita.json` do dataset e o docstring do script. As regras de ambiente e proteção de dados continuam relevantes.
+
 Modelos LULC (SPOT5 pancromática 2,5 m) treinados sobre os datasets de patches do projeto irmão `../Data`. Regras operacionais do dia a dia: `AGENTS.md` (leia junto — **mas veja "Onde o AGENTS.md está desatualizado"** no fim). Pipeline de geração dos dados: `../Data/CLAUDE.md`.
 
 Código, docstrings, nomes de argumentos e saída são **em português**. Todo script tem docstring com "Uso (no WSL, a partir de `Models/`)" — leia a docstring antes de rodar, ela é a documentação canônica de cada script.
@@ -15,7 +17,7 @@ Código, docstrings, nomes de argumentos e saída são **em português**. Todo s
 - **`import ambiente` antes de torch/timm/xgboost/matplotlib** em qualquer script, novo inclusive. Ele redireciona `HF_HOME`/`TORCH_HOME`/`XDG_CACHE_HOME`/`TMPDIR`/etc. para `Models/.cache` (no D:), porque o vhdx do WSL mora no C: e já encheu no meio de um treino.
 - GPU obrigatória: `ambiente.exigir_gpu()` aborta sem CUDA. Os scripts de inferência aceitam CPU no papel, mas na prática não.
 - **Trava de C:**: os três `train*.py` medem `shutil.disk_usage("/mnt/c")` a cada 20 lotes e abortam se o livre cair abaixo de `--min-livre-c-gb` (1 GB), preservando `modelo_melhor.pth`. Só `train_mae.py` é retomável (`--resume` lê `runs/<nome>/ultimo.pth`).
-- Sem git, sem testes, sem linter. **Validação = `relatorio.json` + `log.csv` + os PNGs em `runs/<nome>/visualizacao/`.** Depois de treinar, conferir o PNG é parte do trabalho.
+- O repositório usa Git; não há suíte de testes ou lint abrangentes. **Validação experimental = `relatorio.json` + `log.csv` + os PNGs em `runs/<nome>/visualizacao/`.** Depois de treinar, conferir o PNG é parte do trabalho.
 
 ## Comandos
 
@@ -128,12 +130,6 @@ Datasets em `../Data/dados/datasets/`: `spot5_refinado` (v1) e `_v4`…`_v15`, m
 
 Melhores mIoU de **teste (interior)** por família: ViT `seg_mae_v3_ft_v11_uper` 0.757 (v11) e `seg_mae_v3_ft_v13_uper` 0.723 (v13); CNN `unetpp_v11` 0.734; XGBoost `xgb_spot5_v9` 0.641 — o último XGBoost concluído. A linha de frente está sem `relatorio.json`: `unetpp_v13` parou no epoch 30 com val mIoU 0.858, e `unetpp_v15_ft` (3 classes, warm-start de `unetpp_v13`) no epoch 19 com val mIoU 0.946 — número inflado pela fusão das duas classes de vegetação, que era justamente a confusão dominante. As cenas inteiras já inferidas com `unetpp_v15_ft` (`colinas_do_sul`, `cena_013-014_2007-06-14`) são o produto mais recente.
 
-## Onde o AGENTS.md está desatualizado
+## Sobre os registros históricos
 
-`AGENTS.md` foi escrito na época do v11 e descreve bem o ambiente, mas não o estado atual do código. Ao usá-lo, corrija:
-
-- "4 classes" não é mais universal: v15 tem 3 (ver a tabela acima).
-- O dataset atual não é o v11; existem v12…v15, e o trabalho recente é em v13/v15.
-- Os decoders mudaram: `SegViT` é UPerNet (não "UNETR leve"), e `unet_cnn` tem U-Net++ como padrão (`--arquitetura`), não só a U-Net base 32.
-- `inferencia_cena.py` (cena inteira, retomável) e o warm-start `--inicializar` não estão lá.
-- Os runs de referência citados (`seg_mae_v3_ft_v11` 0.728, `unet_v11` 0.724) foram superados por `seg_mae_v3_ft_v11_uper` (0.757) e `unetpp_v11` (0.734) no mesmo v11.
+As tabelas v11–v15 acima registram aquela etapa do projeto. `AGENTS.md` foi atualizado para as regras operacionais permanentes; para a configuração de qualquer experimento posterior, consulte seu `receita.json` e `relatorio.json`. Não extrapole métricas entre testes diferentes.

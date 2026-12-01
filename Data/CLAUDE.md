@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**Nota:** os exemplos de datasets abaixo refletem etapas anteriores. Para experimentos recentes, consulte o [README principal](../README.md) e a receita do dataset específico.
+
 Mapa das pastas: `README.md`. Detalhes da geração de dados via GEE/MapBiomas: `AGENTS.md`.
 
 ## Ambiente (CRÍTICO)
@@ -11,9 +13,9 @@ Mapa das pastas: `README.md`. Detalhes da geração de dados via GEE/MapBiomas: 
 - O Python global é quebrado para GDAL: o gdal do sistema (3.8.4) foi compilado para numpy 1.x, mas o user-site tem numpy 2.x — `osgeo.gdal_array` falha com `_ARRAY_API not found`. O venv (`--system-site-packages`) resolve com numpy 1.26.4 instalado dentro dele.
 - **Não instalar nada no Python global** (PEP 668). Instalar no venv com **`.venv/bin/python -m pip install ...`**. O `.venv/bin/pip` (e os demais scripts de console do venv) está quebrado: o shebang ainda aponta para o nome antigo da pasta (`.../GOIAS_EXEMPLO_CLASSIFICACAO_USO_SOLO/.venv`).
 - GEE autenticado no projeto `beaming-botany-373619` (`ee.Initialize(project=...)`).
-- Sem git. Sem testes automatizados — a validação é feita pelos checks embutidos nos scripts (`validate()` em `gerar_dataset_wv1.py`) e pelos PNGs/relatórios gerados.
+- O repositório usa Git. Não há suíte automatizada abrangente; a validação inclui checks embutidos nos scripts (`validate()` em `gerar_dataset_wv1.py`) e PNGs/relatórios gerados.
 - CLI GDAL disponível: `ogrinfo`, `gdalinfo`, `gdalwarp`.
-- A pasta irmã `../Models` está fora do escopo deste projeto: não mexer.
+- `../Models` contém os modelos que consomem estes datasets. Mantenha os contratos de classes, bandas e receitas compatíveis.
 
 ## Organização
 

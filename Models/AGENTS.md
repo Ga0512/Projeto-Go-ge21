@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Modelos LULC (SPOT5 2,5 m, 4 classes) sobre os datasets do projeto irmão `../Data`. Código e saída em português; cada script tem docstring com "Uso (no WSL, a partir de Models/)" — leia o docstring antes de rodar.
+Modelos LULC sobre os datasets do projeto irmão `../Data` (SPOT-5 e WorldView-1, três ou quatro classes conforme a receita). Código e saída predominantemente em português; leia o docstring de uso antes de rodar cada script.
 
 ## Ambiente (CRÍTICO)
 
@@ -8,12 +8,12 @@ Modelos LULC (SPOT5 2,5 m, 4 classes) sobre os datasets do projeto irmão `../Da
 - **Importar `ambiente` ANTES de torch/xgboost/timm/matplotlib** em qualquer script (novo script também). Ele move todos os caches (`HF_HOME`, `TORCH_HOME`, `XDG_CACHE_HOME`, `TMPDIR`, etc.) para `Models/.cache` (D:) porque o disco do WSL (vhdx) vive no C:, que já chegou a 100% e derrubava o WSL no meio do treino (foi compactado com `Optimize-VHD`).
 - **GPU obrigatória** em treino e cálculo de features (`ambiente.exigir_gpu()`). `inference.py` e `diagnostico_bordas.py` caem para CPU, mas na prática exigem GPU.
 - **Trava de C:**: `train_mae.py`/`train_seg.py`/`unet_cnn/train.py` abortam (com checkpoint/`modelo_melhor.pth` preservado) se `/mnt/c` livre cair abaixo de `--min-livre-c-gb` (padrão 1 GB). `train_mae.py` é retomável: `--resume` lê `runs/<nome>/ultimo.pth`.
-- Sem git, sem testes automatizados, sem linter. Validação = `relatorio.json`, `log.csv`, PNGs em `runs/<nome>/`.
+- O repositório usa Git, mas não dispõe de suíte automatizada abrangente nem lint configurado. Confira sintaxe e imports após alterar código e examine `relatorio.json`, `log.csv` e mapas em `runs/<nome>/` para validar experimentos.
 
 ## Dados e classes
 
-- Fontes vêm de `../Data` (ver `../Data/AGENTS.md`). `vit_model/dados.py`, `xgboost/dados.py` e `unet_cnn/dados.py` definem `DATA` = `../Data` e importam **`Data/scripts/modelos/config.py`** via `sys.path` — fonte única de `CLASS_MAP`/`CLASS_NOMES` (4 classes), `IGNORE=255`, `REPR_CODIGO=[3,4,15,33]`. **Alterar `CLASS_MAP` invalida modelos treinados.**
-- **`dados.DATASET_PADRAO` está DESATUALIZADO**: em `vit_model/` e `xgboost/` aponta para `spot5_refinado` (v1), e em `unet_cnn/` para `spot5_refinado_v6b`. **Sempre passe `--dataset` explicitamente.** Dataset atual: `../Data/dados/datasets/spot5_refinado_v11` (patches 256, 3 bandas `PAN`/`GLCM_Entropia`/`Rugosidade_STD_Gradiente`, splits 1864/413/412, inclui a cena `jatai`). Linhagem: `v6b` → `v6b_buffer5m` (**experimento abandonado**; v7+ usa `buffer: 0`) → `v7`…`v11` (v8 `bloco 512`, v9/v10/v11 `bloco 1024`; v11 `zona_morta 320`, `total 2750`, `sem_repetir_terreno`, cena `jatai`).
+- Fontes vêm de `../Data` (ver `../Data/AGENTS.md`). Os módulos `dados.py` importam **`Data/scripts/modelos/config.py`**, que define o mapeamento base de quatro classes, `IGNORE=255` e `REPR_CODIGO=[3,4,15,33]`. `unet_cnn/dados.py` ajusta o mapeamento para três classes quando o manifesto indica vegetação unificada. **Alterar o mapeamento invalida a interpretação dos modelos treinados.**
+- **`dados.DATASET_PADRAO` aponta para experimentos antigos. Sempre passe `--dataset` explicitamente.** Consulte `receita.json` para bandas, patch, normalização e splits. A série `spot5_refinado_v11` (três bandas) é histórica; os experimentos recentes incluem `spot5_colinas_v32_7b`, `spot5_jatai_v28_7b_v1v2` e `wv_jatai_v4`.
 - **Buffer 5 m erode só as máscaras** (labels → 0 = sem rótulo; imagens idênticas). No teste o buffer5m exclui ~6% dos pixels (a faixa erodida), então comparar mIoU com o dataset sem buffer **não é maçã com maçã** — o teste fica menor e mais fácil. Para comparar de forma justa, avalie o modelo buffer5m no teste do dataset original.
 - Texturas (GLCM/rugosidade) são z-score por cena; só a PAN varia com brilho/contraste na augmentation. ViT usa 3 canais: **PAN = soma dos pesos RGB do DINO, texturas começam em zero** (ver `mae.py` `_adaptar_canais`).
 
@@ -27,11 +27,11 @@ Modelos LULC (SPOT5 2,5 m, 4 classes) sobre os datasets do projeto irmão `../Da
 - `vit_model/diagnostico_bordas.py` — erro × distância à borda de classe (distingue confusão de transição da de modelo).
 - `vit_model/avaliar_mapbiomas.py` — avaliação externa nos patches `uso=aval` × MapBiomas 2007 30 m, por célula de 30 m (12×12 px).
 - `xgboost/train.py` — XGBoost por pixel na GPU: 3 bandas + média/desvio local em janelas `[5,15,31]` = 21 features (`xgboost/features.py`); treino/avaliação só no interior (`margem` = maior janela // 2). Saída `xgboost/runs/<nome>/modelo.ubj` + `relatorio.json`.
-- `unet_cnn/train.py` — U-Net CNN (base 32, 3,3 M params), espelha `train_seg.py` (mesma aug/loss/métricas, saída `unet_cnn/runs/<nome>/`).
+- `unet_cnn/train.py` — U-Net ou U-Net++ (`--architecture`, padrão `unetpp`), com número de canais e classes definido pelo dataset. Registra treino e métricas em `unet_cnn/runs/<nome>/`.
 
 ## Convenções
 
-- **Os runs seguem a versão do dataset**: `*_v<N>` = treinado em `spot5_refinado_v<N>` (ex.: `seg_mae_v3_ft_v11`, `unet_v11`, `xgb_spot5_v9`). Segmentações: `seg_mae_v3_*` com encoder `vit_model/runs/mae_vits_dino_v3_8k/encoder_epoca70.pth` (`cong` = encoder congelado, `ft` = fine-tuning).
-- Runs atuais de referência (v11, teste interior): `seg_mae_v3_ft_v11` (mIoU 0.728), `unet_v11` (0.724). `xgb_spot5_v11` está **incompleto** (só `treino.log`, sem `relatorio.json`/`modelo.ubj`); `xgb_spot5_v8` idem; `xgb_spot5_v9` (v9, mIoU 0.641) é o último XGBoost concluído.
+- **Nome de run não substitui a receita**: na série histórica `spot5_refinado`, `*_v<N>` indicava a versão do dataset (ex.: `seg_mae_v3_ft_v11`, `unet_v11`). Nos experimentos posteriores, confira o dataset registrado no relatório. Segmentações `seg_mae_v3_*` usam o encoder `vit_model/runs/mae_vits_dino_v3_8k/encoder_epoca70.pth` (`cong` = encoder congelado, `ft` = fine-tuning).
+- Runs históricos da série v11 (teste interior): `seg_mae_v3_ft_v11` (mIoU 0.728) e `unet_v11` (0.724). Compare runs novos usando o mesmo conjunto de teste e os relatórios correspondentes; não use estes números antigos como baseline universal.
 - `Models/.cache`, `vit_model/runs`, `xgboost/runs`, `unet_cnn/runs` e `vit_model/dados/` são artefatos — não tratar como código.
 - Arquivos grandes no `/mnt/d` (WSL): renomear/mover pode falhar se o drive estiver instável — retentar após `wsl --shutdown`. O vhdx do Ubuntu (`C:\Users\...\AppData\Local\wsl\{...}\ext4.vhdx`) cresce e não encolhe sozinho; compactar com `Optimize-VHD -Mode Full` (WSL parado) quando o C: apertar.

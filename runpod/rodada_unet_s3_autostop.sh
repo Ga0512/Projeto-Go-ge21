@@ -6,6 +6,8 @@ set -Eeuo pipefail
 
 POD_ID=${RUNPOD_POD_ID:?RUNPOD_POD_ID ausente}
 RUNPOD_API_KEY=${RUNPOD_API_KEY:?RUNPOD_API_KEY ausente}
+VOLUME_ID=${RUNPOD_VOLUME_ID:-}
+VOLUME_DATACENTER=${RUNPOD_DATACENTER:-}
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 MODELS="$ROOT/Models"
 PY="$ROOT/Data/.venv/bin/python"
@@ -55,10 +57,14 @@ finish() {
     status=$?
     trap - EXIT
     echo "[fim] codigo=$status; desligando Pod $POD_ID" | tee -a "$LOG"
-    "$PY" "$ROOT/runpod/subir.py" "$LOG" \
-        --para "Models/unet_cnn/runs/$NAME/dispatch.log" \
-        --volume "${RUNPOD_VOLUME_ID:-g643dn7nah}" \
-        --datacenter "${RUNPOD_DATACENTER:-US-GA-2}" --forcar >> "$LOG" 2>&1 || true
+    if [[ -n "$VOLUME_ID" && -n "$VOLUME_DATACENTER" ]]; then
+        "$PY" "$ROOT/runpod/subir.py" "$LOG" \
+            --para "Models/unet_cnn/runs/$NAME/dispatch.log" \
+            --volume "$VOLUME_ID" \
+            --datacenter "$VOLUME_DATACENTER" --forcar >> "$LOG" 2>&1 || true
+    else
+        echo '[autostop] volume S3 não configurado; log de dispatch ficou no Pod' >> "$LOG"
+    fi
     stop_pod >> "$LOG" 2>&1 || echo '[autostop] FALHOU; parar Pod manualmente' >> "$LOG"
     exit "$status"
 }

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Dataset de classificação LULC (Goiás) a partir de imagens pancromáticas de alta resolução, usando MapBiomas (GEE) como fonte de labels/pseudo-labels. Python + GDAL + Google Earth Engine.
+Datasets de classificação LULC (Goiás), incluindo PAN, texturas e índices temporais. Os experimentos usam rótulos manuais ou MapBiomas conforme a cena; consulte a receita de cada dataset. Python + GDAL + Google Earth Engine.
 
 ## Ambiente (CRÍTICO)
 
@@ -9,7 +9,7 @@ Dataset de classificação LULC (Goiás) a partir de imagens pancromáticas de a
 - O venv (`python3 -m venv --system-site-packages .venv`) resolve com numpy 1.26.4 instalado dentro dele (faz sombra ao user-site).
 - **Não instalar nada no Python global** (PEP 668). Todo `pip install` no venv, com `.venv/bin/python -m pip install ...` — o `.venv/bin/pip` está quebrado (shebang aponta para a pasta antiga `.../GOIAS_EXEMPLO_CLASSIFICACAO_USO_SOLO/.venv`).
 - GEE autenticado no projeto `beaming-botany-373619` (`ee.Initialize(project=...)`).
-- Sem git e sem testes automatizados — validação é feita pelos checks embutidos nos scripts (`validate()` em `gerar_dataset_wv1.py`, `--receita --sobrescrever` byte-a-byte em `gerar_dataset_refinado.py`) e pelos PNGs/relatórios gerados.
+- Este repositório usa Git. Não há suíte automatizada abrangente; valide cada mudança com os checks embutidos nos scripts relevantes, receitas, PNGs e relatórios gerados.
 - `scripts/testes/teste_editor_headless.py` está desatualizado e tem `sys.exit` no topo: NÃO rodar (o `salvar()` dele pode sobrescrever uma `mascara_refinada.tif` real).
 - Arquivos grandes em `/mnt/d` (WSL): renomear/mover pode falhar com "Permission denied" ou "No such device" se o drive estiver instável ou algo segurar a pasta no Windows — retentar após `wsl --shutdown` ou fechar apps com a pasta aberta.
 
@@ -28,7 +28,7 @@ Mapa completo em `README.md`. Todos os caminhos vêm de `scripts/caminhos.py` (n
 - `scripts/modelos/` — `config.py` é a fonte única das 4 classes finais (`CLASS_MAP` código MapBiomas → índice; `REPR_CODIGO=[3,4,15,33]`; `IGNORE=255`); `xgb_lulc.py` e `train.py` (U-Net). **Alterar `CLASS_MAP` invalida modelos já treinados.**
 - `scripts/spot5/gerar_mascara_mapbiomas_cena.py` — MapBiomas na grade de qualquer cena (genérico), `--res 30` (coleção 10.1, anos 1985–2024) ou `--res 10` (coleção 3, 2017–2024, banda `classification_<ano>`; usar ano 2024). `scripts/spot5/legado/gerar_mascara_mapbiomas.py` (2024 10m) e `gerar_mascara_mapbiomas_2007.py` (2007 30m) geraram as máscaras do recorte SPOT5. `scripts/spot5/tiles_cena.py` (`cortar`, `cortar-mascara`, `juntar`) cria os tiles do editor e monta a máscara final.
 - `scripts/editor/guia_edicao.py` — **GUI PySide6** para corrigir bordas das classes, com a PAN ao fundo e as classes por cima, **coloridas pelo código MapBiomas (LEGEND oficial)**. A máscara raster é a fonte da verdade; os polígonos são revetorizados a cada edição (`gdal.Polygonize` + `shapely.coverage_simplify`). Atalhos e modos estão no docstring do script. As cenas editáveis ficam na lista `CENAS`. Seletor `cb_fonte` escolhe a máscara MapBiomas original da edição: **30 m (2007)** ou **10 m (2024)** — para cenas em tiles usa `mascara_mapbiomas{,_10m}.vrt`, priorizando `mascara_refinada` > `mascara_base` > MapBiomas.
-- `dados/datasets/` — datasets de patches. **Atual: `spot5_refinado_v12`** (4 classes, `--total 3000`, pesos recorte 1 / 013-014 3 / Colinas 6 / Jatai 2; 2981 patches, splits 2081/451/449, `bloco=1024`, `zona_morta=320`). A regra é **250 patches por área refinada** → peso da cena = nº de tiles refinados; refinar tile novo aumenta o peso e o `--total` em 250.
+- `dados/datasets/` — datasets de patches. `spot5_refinado_v12` é um experimento histórico de quatro classes (2981 patches, splits 2081/451/449). Experimentos posteriores incluem datasets de três classes e sete bandas. Não existe um dataset padrão válido para todos os modelos; use o `receita.json` e informe `--dataset` explicitamente. Na série v12, a regra era 250 patches por área refinada.
 - `dados/datasets/spot5_refinado_v6b_buffer5m/` — **cópia do v6b com `--buffer 5`** (m): erode as máscaras 5 m antes de selecionar/gabar patches (o modelo treina com o interior das classes, sem a faixa de transição). Mesmas cotas do v6b (1447 patches); só labels erodidos mudam.
 
 ## Dados de label (MapBiomas)
