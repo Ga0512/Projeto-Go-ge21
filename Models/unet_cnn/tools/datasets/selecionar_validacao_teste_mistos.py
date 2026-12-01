@@ -6,11 +6,15 @@ Completa com poucos puros de vegetacao, escolhidos por bloco espacial e hash
 deterministico. O treino ja selecionado e conferido, mas nao e modificado.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/selecionar_validacao_teste_mistos.py \
+  ../Data/.venv/bin/python unet_cnn/tools/datasets/selecionar_validacao_teste_mistos.py \
     --dataset ../Data/dados/datasets/spot5_colinas_v30 \
     --treino unet_cnn/selecoes/spot5_colinas_v31/treino_selecionado.txt \
     --saida unet_cnn/selecoes/spot5_colinas_v31
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import csv

@@ -2,8 +2,8 @@
 """Gera patches SPOT5 de Jatai com as amostras v1+v2 e o mosaico de 7 bandas.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/gerar_jatai_spot5_v1v2_7b.py --simular
-  ../Data/.venv/bin/python unet_cnn/gerar_jatai_spot5_v1v2_7b.py \
+  ../Data/.venv/bin/python unet_cnn/tools/datasets/gerar_jatai_spot5_v1v2_7b.py --simular
+  ../Data/.venv/bin/python unet_cnn/tools/datasets/gerar_jatai_spot5_v1v2_7b.py \
     --saida ../Data/dados/datasets/spot5_jatai_v28_7b_v1v2
 
 O split e feito por unidades geograficas da amostragem, com 320 m de separacao
@@ -12,6 +12,10 @@ proximo; o mosaico de entrada nunca e reamostrado. Patches tem 256 px e ate
 70% de interseccao com outro patch do mesmo split. A ordem privilegia agua e
 depois vegetacao, respeitando a capacidade espacial real.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import csv
@@ -27,7 +31,7 @@ from osgeo import gdal, osr
 
 
 gdal.UseExceptions()
-ROOT = Path(__file__).resolve().parents[2] / "Data" / "dados"
+ROOT = Path(__file__).resolve().parents[4] / "Data" / "dados"
 IMAGE = ROOT / "spot5/jatai/original/jatai_spot5_mosaico_7b_29_11.tif"
 MASK = ROOT / "spot5/jatai/mascara_amostra_v2.tif"
 OLD_REGIONS = ROOT / "spot5/jatai/split_regioes_v1v2_320m.json"
@@ -279,7 +283,7 @@ def main():
         writer.writerow(["arquivo", "cena", "split", "x", "y", "frac_rotulado",
                          "frac_veg", "frac_nao_veg", "frac_agua", "frac_outros"])
         writer.writerows(rows)
-    recipe = {"script": "Models/unet_cnn/gerar_jatai_spot5_v1v2_7b.py",
+    recipe = {"script": "Models/unet_cnn/tools/datasets/gerar_jatai_spot5_v1v2_7b.py",
               "gerado_em": dt.datetime.now().isoformat(timespec="seconds"),
               "bandas": BANDS, "mascara": "v1+v2; codigos 3/15/33, 0 sem rotulo",
               "fontes": {"imagem": str(IMAGE), "mascara": str(MASK),

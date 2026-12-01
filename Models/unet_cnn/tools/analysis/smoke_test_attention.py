@@ -5,8 +5,12 @@ Checks backward gradients, selected nodes, input weights, inference loading,
 old checkpoints and the checkpoint format published before the name cleanup.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/smoke_test_attention.py
+  ../Data/.venv/bin/python unet_cnn/tools/analysis/smoke_test_attention.py
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import os
 import tempfile
@@ -91,7 +95,7 @@ def main():
     unetpp_selective = build_model("unetpp", 7, 3, attention_nodes=["e1", "x03"])
     assert set(unetpp_selective.attention.nodes) == {"e1", "x03"}
 
-    cache_dir = os.path.join(os.path.dirname(__file__), "..", ".cache")
+    cache_dir = os.path.join(str(Path(__file__).resolve().parents[2]), "..", ".cache")
     os.makedirs(cache_dir, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=cache_dir) as directory:
         path = os.path.join(directory, "model.pth")

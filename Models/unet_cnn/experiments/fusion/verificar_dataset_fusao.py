@@ -2,10 +2,14 @@
 """Confere bandas, formula, georreferencia e splits do dataset fundido.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/verificar_dataset_fusao.py \
+  ../Data/.venv/bin/python unet_cnn/experiments/fusion/verificar_dataset_fusao.py \
       --origem ../Data/dados/datasets/spot5_colinas_v28 \
       --fundido ../Data/dados/datasets/spot5_colinas_v30
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import hashlib

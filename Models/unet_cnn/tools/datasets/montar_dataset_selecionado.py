@@ -6,13 +6,17 @@ Os links sao arquivos comuns para upload posterior ao S3. A saida nova nao
 pode existir, para impedir sobrescrita acidental de datasets ou resultados.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/montar_dataset_selecionado.py \
+  ../Data/.venv/bin/python unet_cnn/tools/datasets/montar_dataset_selecionado.py \
       --origem ../Data/dados/datasets/spot5_colinas_v30 \
       --lista unet_cnn/selecoes/spot5_colinas_v31/treino_selecionado.txt \
       --lista-validacao unet_cnn/selecoes/spot5_colinas_v31/validacao_selecionado.txt \
       --lista-teste unet_cnn/selecoes/spot5_colinas_v31/teste_selecionado.txt \
       --saida ../Data/dados/datasets/spot5_colinas_v31
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import csv
@@ -72,7 +76,7 @@ def main():
         raise SystemExit("manifest nao cobre todos os patches selecionados")
     with open(origem / "receita.json", encoding="utf-8") as f:
         receita = json.load(f)
-    receita["script"] = "Models/unet_cnn/montar_dataset_selecionado.py"
+    receita["script"] = "Models/unet_cnn/tools/datasets/montar_dataset_selecionado.py"
     receita["gerado_em"] = datetime.now(timezone.utc).isoformat()
     resultado = receita.get("resultado", {})
     resultado.setdefault("total_por_split", {}).update(

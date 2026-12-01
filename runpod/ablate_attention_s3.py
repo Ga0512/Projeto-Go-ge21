@@ -138,7 +138,7 @@ def main():
                         str(a.val_batch_size)]
             comando(evaluate, log)
             if "--attention-input" in VARIANTS[variant]:
-                audit = [PY, "-u", "unet_cnn/audit_attention.py", "--name", name,
+                audit = [PY, "-u", "unet_cnn/tools/analysis/audit_attention.py", "--name", name,
                          "--dataset", "../Data/dados/datasets/" + a.dataset,
                          "--batch-size", str(a.val_batch_size)]
                 comando(audit, log)

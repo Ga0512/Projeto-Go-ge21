@@ -5,10 +5,14 @@ Usa somente os patches de treino e um modelo ja treinado. Os escores sao
 descritivos/in-sample; nao servem para estimar generalizacao. Nao muda dados.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/pontuar_treino.py \
+  ../Data/.venv/bin/python unet_cnn/tools/analysis/pontuar_treino.py \
       --nome unetpp_spot5_colinas_v28 \
       --dataset ../Data/dados/datasets/spot5_colinas_v28 --lote 4
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import csv
@@ -33,7 +37,7 @@ def main():
     if dados.N_CLASSES != 3:
         raise SystemExit("pontuacao requer 3 classes")
     dev = ambiente.exigir_gpu()
-    pasta = os.path.join(os.path.dirname(__file__), "runs", args.nome,
+    pasta = os.path.join(str(Path(__file__).resolve().parents[2]), "runs", args.nome,
                           "diagnostico_erros")
     ck = torch.load(os.path.join(os.path.dirname(pasta), "modelo_melhor.pth"),
                     map_location="cpu", weights_only=False)

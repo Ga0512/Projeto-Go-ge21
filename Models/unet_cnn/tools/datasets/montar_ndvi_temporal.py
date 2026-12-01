@@ -6,11 +6,15 @@ exatamente as imagens PAN/texturas, máscaras e splits do dataset original.
 É retomável: imagens completas de 7 bandas são puladas na próxima execução.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python -u unet_cnn/montar_ndvi_temporal.py \
+  ../Data/.venv/bin/python -u unet_cnn/tools/datasets/montar_ndvi_temporal.py \
     --origem ../Data/dados/datasets/spot5_jatai_v24 \
     --saida ../Data/dados/datasets/spot5_jatai_v27 \
     --ndvi ../Data/dados/spot5/jatai/original/NDVI_Temporal_Landsat5_Jatai_2007_2008.tif
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import hashlib

@@ -60,7 +60,7 @@ it does not estimate segmentation quality.
 ## Audit input band weights
 
 ```bash
-../Data/.venv/bin/python unet_cnn/audit_attention.py \
+../Data/.venv/bin/python unet_cnn/tools/analysis/audit_attention.py \
   --name unetpp_spot5_colinas_v28_input_decoder_attention \
   --dataset ../Data/dados/datasets/spot5_colinas_v28
 ```

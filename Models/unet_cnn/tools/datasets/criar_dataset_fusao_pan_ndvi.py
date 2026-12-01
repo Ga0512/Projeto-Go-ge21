@@ -7,10 +7,14 @@ para a CNN, nao reconstrucao fisica de NDVI de alta resolucao. Mascara, posicao
 e splits sao identicos a origem. A saida nao pode existir antes da execucao.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/criar_dataset_fusao_pan_ndvi.py \
+  ../Data/.venv/bin/python unet_cnn/tools/datasets/criar_dataset_fusao_pan_ndvi.py \
       --origem ../Data/dados/datasets/spot5_colinas_v28 \
       --saida ../Data/dados/datasets/spot5_colinas_v30
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import csv

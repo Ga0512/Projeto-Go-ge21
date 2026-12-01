@@ -273,7 +273,7 @@ def main():
                  "--dataset", "../Data/dados/datasets/" + a.dataset,
                  "--splits", "validacao", "teste", "--lote", str(a.lote_val)], log)
         if a.attention_input:
-            comando([PY, "-u", "unet_cnn/audit_attention.py", "--name", a.nome,
+            comando([PY, "-u", "unet_cnn/tools/analysis/audit_attention.py", "--name", a.nome,
                      "--dataset", "../Data/dados/datasets/" + a.dataset,
                      "--batch-size", str(a.lote_val)], log)
         salvar_etapa()

@@ -6,10 +6,14 @@ input band. New softmax checkpoints sum to one per patch; legacy sigmoid
 checkpoints retain independent gates. Weights are not causal band importance.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/audit_attention.py \
+  ../Data/.venv/bin/python unet_cnn/tools/analysis/audit_attention.py \
       --name unetpp_cbam_spot5_colinas_7b_p256_v28 \
       --dataset ../Data/dados/datasets/spot5_colinas_v28
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import csv
@@ -48,7 +52,7 @@ def main():
     bands = dados.bandas(args.dataset)
     scene_by_patch = dados.cenas(args.dataset)
     device = ambiente.exigir_gpu()
-    run_dir = os.path.join(os.path.dirname(__file__), "runs", args.name)
+    run_dir = os.path.join(str(Path(__file__).resolve().parents[2]), "runs", args.name)
     checkpoint = torch.load(os.path.join(run_dir, "modelo_melhor.pth"),
                             map_location="cpu", weights_only=False)
     model_args = checkpoint.get("args", {})

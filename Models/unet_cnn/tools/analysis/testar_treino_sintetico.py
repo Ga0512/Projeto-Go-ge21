@@ -2,10 +2,14 @@
 """Cria um dataset sintético WV de 7 bandas para testar o treino completo.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/testar_treino_sintetico.py /tmp/wv_smoke
+  ../Data/.venv/bin/python unet_cnn/tools/analysis/testar_treino_sintetico.py /tmp/wv_smoke
 
 O dataset criado é apenas diagnóstico e não representa precisão real.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import ambiente  # noqa: F401; importar antes de GDAL e demais bibliotecas
 

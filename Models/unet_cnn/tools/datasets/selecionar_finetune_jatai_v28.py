@@ -1,9 +1,13 @@
 """Seleciona treino SPOT-5 Jatai sem sobreposicao usando o manifest v28.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/selecionar_finetune_jatai_v28.py \
+  ../Data/.venv/bin/python unet_cnn/tools/datasets/selecionar_finetune_jatai_v28.py \
     --saida unet_cnn/selecoes/spot5_jatai_v28_ft70_zero
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import csv

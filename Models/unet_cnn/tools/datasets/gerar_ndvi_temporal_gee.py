@@ -7,12 +7,16 @@ Essa convenção é a esperada por montar_ndvi_temporal.py e inferencia_cena.py.
 Blocos são mantidos ao lado da saída para retomar downloads interrompidos.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python -u unet_cnn/gerar_ndvi_temporal_gee.py \
+  ../Data/.venv/bin/python -u unet_cnn/tools/datasets/gerar_ndvi_temporal_gee.py \
     --pan ../Data/dados/spot5/colinas_do_sul/original/Colinas_do_Sul_mosaico_v2.tif \
     --saida ../Data/dados/spot5/colinas_do_sul/original/NDVI_Temporal_Landsat5_Colinas_2007_2008.tif \
     --bloco 512
   ... --limite-blocos 1  # confere o primeiro download sem montar a saída
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import json

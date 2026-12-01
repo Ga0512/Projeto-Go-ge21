@@ -10,10 +10,14 @@ Salva unet_cnn/runs/<nome>/relatorio_probabilidades.json. O arquivo identifica
 o dataset e os splits, evitando misturar avaliacoes com reguas diferentes.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python -u unet_cnn/avaliar_probabilidades.py \
+  ../Data/.venv/bin/python -u unet_cnn/tools/analysis/avaliar_probabilidades.py \
     --nome unetpp_spot5_colinas_v32 \
     --dataset ../Data/dados/datasets/spot5_colinas_v32_7b
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import json
@@ -27,7 +31,7 @@ import dados
 from unet import model_from_checkpoint
 
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parents[2]
 
 
 def resumo_histograma(hist):

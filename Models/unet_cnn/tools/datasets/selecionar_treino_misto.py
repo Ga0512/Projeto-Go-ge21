@@ -8,11 +8,15 @@ nao vegetacao de um modelo BASE treinado apenas no split de treino.
 Validacao e teste nao participam da selecao.
 
 Uso (no WSL, a partir de Models/):
-  ../Data/.venv/bin/python unet_cnn/selecionar_treino_misto.py \
+  ../Data/.venv/bin/python unet_cnn/tools/datasets/selecionar_treino_misto.py \
     --dataset ../Data/dados/datasets/spot5_colinas_v30 \
     --escores unet_cnn/runs/unetpp_spot5_colinas_v28/diagnostico_erros/escores_patches_treino.csv \
     --saida unet_cnn/selecoes/spot5_colinas_v31
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import csv
