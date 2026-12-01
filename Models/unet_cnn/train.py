@@ -646,8 +646,18 @@ def main():
                                                args.borda_raio).cpu()
                                for i in range(0, len(Y["validacao"]), 32)])
         fr = float(faixa_val.float().mean())
-        res = float(json.load(io.open(os.path.join(args.dataset, "receita.json"),
-                                      encoding="utf-8"))["parametros"]["resolucao"])
+        receita = json.load(io.open(os.path.join(args.dataset, "receita.json"),
+                                   encoding="utf-8"))
+        res = receita.get("parametros", {}).get("resolucao")
+        if res is None:
+            # Datasets multibanda como jatai_v28 registram a grade no GeoTIFF,
+            # sem repetir a resolucao em receita.json.
+            import rasterio
+            amostra = os.path.join(args.dataset, "images",
+                                   nomes["validacao"][0] + ".tif")
+            with rasterio.open(amostra) as src:
+                res = abs(src.transform.a)
+        res = float(res)
         print("[borda] faixa de %d px (%.1f m) = %.1f%% dos pixels de validacao"
               " | peso da CE ali: %.1fx"
               % (args.borda_raio, args.borda_raio * res, 100 * fr,
