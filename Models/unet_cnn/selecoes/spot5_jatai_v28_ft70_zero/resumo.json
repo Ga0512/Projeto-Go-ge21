@@ -1,0 +1,12 @@
+{
+  "origem": "../Data/dados/datasets/spot5_jatai_v28_7b_v1v2/manifest.csv",
+  "seed": 26,
+  "alvo_patches": 70,
+  "patch_px": 256,
+  "fracao_veg": 0.4899408962281047,
+  "fracao_nao_veg": 0.49960239280725,
+  "fracao_agua": 0.010456710964645198,
+  "patches_com_agua": 5,
+  "selecao": "agua primeiro, alternancia veg/nao veg; 100 seeds; zero overlap",
+  "validacao_teste": "inalterados do dataset original"
+}

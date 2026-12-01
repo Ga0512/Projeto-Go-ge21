@@ -96,6 +96,12 @@ def main():
     ap.add_argument("--epocas", type=int, default=20)
     ap.add_argument("--paciencia", type=int, default=5)
     ap.add_argument("--aquecimento", type=int, default=5)
+    ap.add_argument("--inicializar", type=relativo,
+                    help="checkpoint no S3 para fine-tuning via train.py --inicializar")
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--wd", type=float, default=0.05)
+    ap.add_argument("--sem-reamostragem", action="store_true",
+                    help="percorre cada patch de treino uma vez por epoca")
     ap.add_argument("--peso-classe", nargs=3, type=float, default=None,
                     metavar=("VEG", "NAO_VEG", "AGUA"))
     ap.add_argument("--borda-raio", type=int, default=0)
@@ -128,6 +134,8 @@ def main():
         ap.error("sem --multiband, informe --ndvi")
     if not a.volume or not a.datacenter:
         ap.error("faltou --volume/--datacenter ou RUNPOD_VOLUME_ID/RUNPOD_DATACENTER")
+    if a.inicializar and a.continuar_treino:
+        ap.error("--inicializar e --continuar-treino sao mutuamente exclusivos")
     if any("/" in x or "\\" in x or x in ("", ".", "..")
            for x in (a.dataset, a.nome, a.cena)):
         ap.error("dataset, nome e cena devem ser nomes simples")
@@ -207,6 +215,8 @@ def main():
             raise ValueError("dataset incompleto: %d imagens, %d máscaras; esperado %d"
                              % (n_imagens, n_mascaras, esperado))
         print("[dataset] sete bandas; %d pares" % esperado, flush=True)
+        if a.inicializar:
+            baixar_entrada(a.inicializar)
 
         if a.retomar:
             for nome in ("modelo_melhor.pth", "relatorio.json"):
@@ -231,7 +241,11 @@ def main():
                      "--lote", str(a.lote), "--lote-val", str(a.lote_val),
                      "--epocas", str(a.epocas), "--paciencia", str(a.paciencia),
                      "--aquecimento", str(a.aquecimento),
-                     "--reamostrar", "--reamostrar-k", "3", "--dados-na-ram"]
+                     "--lr", str(a.lr), "--wd", str(a.wd), "--dados-na-ram"]
+            if not a.sem_reamostragem:
+                treino += ["--reamostrar", "--reamostrar-k", "3"]
+            if a.inicializar:
+                treino += ["--inicializar", str(RAIZ / a.inicializar)]
             if a.peso_classe:
                 treino += ["--peso-classe"] + [str(p) for p in a.peso_classe]
             if a.borda_raio and a.borda_alfa:
