@@ -98,6 +98,30 @@ def bandas(pan, valido, st, janela, niveis, dev=None):
     return np.stack([z(pan, "pan"), z(ent, "glcm"), z(rug, "rugosidade")]).astype(np.float32)
 
 
+def estatisticas_cena(receita, dataset, nome_cena):
+    """Recupera a normalizacao da cena em datasets derivados dos mesmos pixels.
+
+    Datasets reparticionados guardam apenas novos splits e referenciam a receita
+    original em ``dataset_base``. As imagens continuam com a mesma normalizacao.
+    """
+    st = receita.get("resultado", {}).get("por_cena", {}).get(nome_cena, {}).get("estatisticas")
+    if st is not None:
+        return st
+    base = receita.get("dataset_base")
+    if not base or os.path.basename(base) != base:
+        raise ValueError("receita sem estatisticas da cena ou dataset_base valido")
+    caminho = os.path.join(os.path.dirname(dataset), base, "receita.json")
+    with open(caminho, encoding="utf-8") as arq:
+        receita_base = json.load(arq)
+    if receita_base.get("bandas") != receita.get("bandas"):
+        raise ValueError("dataset base usa bandas diferentes; normalizacao nao pode ser herdada")
+    st = receita_base.get("resultado", {}).get("por_cena", {}).get(nome_cena, {}).get("estatisticas")
+    if st is None:
+        raise ValueError("dataset base sem estatisticas da cena %s" % nome_cena)
+    print("[normalizacao] estatisticas herdadas de %s" % base, flush=True)
+    return st
+
+
 def ler_mosaico_multibanda(ds, receita, x0, y0, w, h):
     """Le e normaliza o mosaico com as mesmas estatisticas do dataset de patches."""
     nomes = receita["bandas"]
@@ -531,7 +555,7 @@ def main():
         print("[cena] %s | %dx%d = %.1f Mpx | z-score de %d bandas"
               % (nome_cena, W, H, W * H / 1e6, canais_entrada), flush=True)
     else:
-        st = receita["resultado"]["por_cena"][nome_cena]["estatisticas"]
+        st = estatisticas_cena(receita, dataset, nome_cena)
         print("[cena] %s | %dx%d = %.1f Mpx | estatisticas do receita (p2=%.1f p98=%.1f)"
               % (nome_cena, W, H, W * H / 1e6, st["p2"], st["p98"]), flush=True)
 
