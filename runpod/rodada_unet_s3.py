@@ -23,6 +23,7 @@ selecionam o volume; não precisam coincidir com a região da GPU.
 """
 
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -39,6 +40,35 @@ from subir import baixar, cliente, enviar
 RAIZ = Path(__file__).resolve().parent.parent
 MODELS = RAIZ / "Models"
 PY = str(RAIZ / "Data" / ".venv" / "bin" / "python")
+
+
+def completar_dataset_referenciado(dataset, receita, baixar_entrada):
+    """Completa um dataset leve com hardlinks de um dataset base no Pod."""
+    base_nome = receita.get("dataset_base")
+    if not base_nome:
+        return
+    if (base_nome in (".", "..", dataset.name) or
+            Path(base_nome).name != base_nome):
+        raise ValueError("dataset_base invalido na receita")
+    base_key = "Data/dados/datasets/" + base_nome
+    baixar_entrada(base_key)
+    base = RAIZ / base_key
+    with (dataset / "manifest.csv").open(newline="", encoding="utf-8") as f:
+        nomes = [r["arquivo"] for r in csv.DictReader(f)]
+    feitos = 0
+    for pasta in ("images", "masks"):
+        destino_dir = dataset / pasta
+        destino_dir.mkdir(parents=True, exist_ok=True)
+        for nome in nomes:
+            destino = destino_dir / (nome + ".tif")
+            if destino.is_file():  # patch complementar enviado junto com o dataset
+                continue
+            origem = base / pasta / (nome + ".tif")
+            if not origem.is_file():
+                raise FileNotFoundError(origem)
+            os.link(origem, destino)
+            feitos += 1
+    print("[dataset] %d hardlinks de %s" % (feitos, base_nome), flush=True)
 
 
 def relativo(valor):
@@ -196,6 +226,7 @@ def main():
         t0 = time.monotonic()
         baixar_entrada(dataset_key)
         receita = json.loads((dataset / "receita.json").read_text(encoding="utf-8"))
+        completar_dataset_referenciado(dataset, receita, baixar_entrada)
         if a.multiband:
             if (len(receita["bandas"]) != 7 or
                     not all(nome in receita["normalizacao"][k]
