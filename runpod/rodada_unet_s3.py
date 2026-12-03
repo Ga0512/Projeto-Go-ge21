@@ -110,7 +110,8 @@ def main():
     ap.add_argument("--dataset", required=True)
     ap.add_argument("--nome", required=True)
     ap.add_argument("--architecture", choices=["unet", "unetpp"], default="unetpp")
-    ap.add_argument("--imagem", required=True, type=relativo)
+    ap.add_argument("--imagem", type=relativo,
+                    help="raster da cena; dispensavel com --skip-inference")
     ap.add_argument("--imagem-chunks", action="store_true",
                     help="baixa --imagem do prefixo .parts/ e confere SHA-256")
     ap.add_argument("--ndvi", type=relativo)
@@ -158,9 +159,11 @@ def main():
     ap.add_argument("--continuar-treino", action="store_true",
                     help="retoma do ultimo.pth local após uma interrupção")
     a = ap.parse_args()
+    if not a.skip_inference and not a.imagem:
+        ap.error("--imagem e obrigatoria quando a inferencia esta habilitada")
     if a.multiband and (a.ndvi or a.ndvi_std_zscore):
         ap.error("--multiband usa so --imagem; remova --ndvi/--ndvi-std-zscore")
-    if not a.multiband and not a.ndvi:
+    if not a.skip_inference and not a.multiband and not a.ndvi:
         ap.error("sem --multiband, informe --ndvi")
     if not a.volume or not a.datacenter:
         ap.error("faltou --volume/--datacenter ou RUNPOD_VOLUME_ID/RUNPOD_DATACENTER")
@@ -227,7 +230,10 @@ def main():
         baixar_entrada(dataset_key)
         receita = json.loads((dataset / "receita.json").read_text(encoding="utf-8"))
         completar_dataset_referenciado(dataset, receita, baixar_entrada)
-        if a.multiband:
+        if a.skip_inference:
+            if len(receita["bandas"]) != 7:
+                raise ValueError("dataset de treino nao tem sete bandas")
+        elif a.multiband:
             if (len(receita["bandas"]) != 7 or
                     not all(nome in receita["normalizacao"][k]
                             for k in ("media", "desvio") for nome in receita["bandas"])):
