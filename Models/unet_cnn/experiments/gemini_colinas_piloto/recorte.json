@@ -1,0 +1,20 @@
+{
+  "pan": "/mnt/d/Projects/projeto-go/Data/dados/spot5/colinas_do_sul/original/colinasdosul_sirgas_utm22s.tif",
+  "mascara": "/mnt/d/Projects/projeto-go/Data/dados/spot5/colinas_do_sul/mascara_amostra_v1.tif",
+  "xoff": 4096,
+  "yoff": 8960,
+  "pixels": 1024,
+  "origem_utm22s": [
+    790736.7391778097,
+    8469618.461333567
+  ],
+  "resolucao_m": 2.5,
+  "classes_manuais": {
+    "0": 279552,
+    "3": 528247,
+    "15": 62341,
+    "33": 178436
+  },
+  "modelo_api": "gemini-nano-banana-3",
+  "prompt": "Produza somente uma máscara de segmentação semântica desta mesma imagem de satélite. Mantenha exatamente o enquadramento, a posição de todos os objetos e o tamanho quadrado de 1024 por 1024 pixels, sem deslocar ou redesenhar formas. Classifique cada pixel em uma de três classes, usando apenas cores sólidas: vegetação verde RGB(0,255,0); solo exposto, lavoura sem vegetação, estradas e construções vermelho RGB(255,0,0); água azul RGB(0,0,255). Não inclua legenda, texto, contornos, transparência, sombras, textura ou antialiasing."
+}

@@ -1,0 +1,30 @@
+{
+  "imagem_gerada": "/mnt/c/Users/gabriel.cicotoste/HDSeagate/Downloads/Gemini_Generated_Image_3kf3cw3kf3cw3kf3.jpeg",
+  "recorte_x_y": [
+    4096,
+    8960
+  ],
+  "cobertura_manual": 0.7333984375,
+  "pixels_ate_35_da_cor_primaria": 0.8908758163452148,
+  "metricas_na_area_rotulada": {
+    "vegetacao": {
+      "iou": 0.9235309310226917,
+      "precision": 0.95927400919674,
+      "recall": 0.9612188994920937,
+      "pixels_referencia": 528247
+    },
+    "nao_vegetacao": {
+      "iou": 0.5301082961245283,
+      "precision": 0.6964398567516326,
+      "recall": 0.6894018382765756,
+      "pixels_referencia": 62341
+    },
+    "agua": {
+      "iou": 0.9742276035493126,
+      "precision": 0.988168206972106,
+      "recall": 0.9857259745791208,
+      "pixels_referencia": 178436
+    }
+  },
+  "observacao": "JPEG e geração podem alterar cores e geometria; esta comparação pressupõe alinhamento pixel a pixel."
+}
