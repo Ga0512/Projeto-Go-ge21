@@ -1,0 +1,51 @@
+{
+  "run": "unetpp_wv_colinas_v4_diverse_borda_r5_a0p5_classes_leves",
+  "modelo": "/workspace/Projeto-Go-ge21/Models/unet_cnn/runs/unetpp_wv_colinas_v4_diverse_borda_r5_a0p5_classes_leves/modelo_melhor.pth",
+  "arquitetura": "unetpp",
+  "base": 32,
+  "epoca": 13,
+  "val_miou": 0.8441055651204864,
+  "imagem": "/workspace/Projeto-Go-ge21/Data/dados/wv1/colinas_do_sul/colinasdosul_vantor_4674.tif",
+  "cena": "colinas_do_sul",
+  "dataset": "/workspace/Projeto-Go-ge21/Data/dados/datasets/wv_colinas_v4_7b_diverse",
+  "passo": 192,
+  "ladrilho": 4096,
+  "margem_peso": 15,
+  "texturas": null,
+  "ndvi_temporal": "../Data/dados/wv1/colinas_do_sul/ndvi/NDVI_Temporal_Landsat5_Colinas_do_Sul_2007_2008.tif",
+  "stack_fusionado": null,
+  "ndvi_std_zscore": null,
+  "classes": [
+    "Vegetação",
+    "Não vegetação",
+    "Água"
+  ],
+  "repr_codigo": [
+    3,
+    15,
+    33
+  ],
+  "estatisticas": {
+    "p2": 20.0,
+    "p98": 163.0,
+    "blocos": 64,
+    "media": {
+      "pan": 87.2712631225586,
+      "glcm": 2.241887331008911,
+      "std": 35.624332427978516,
+      "grad": 189.403564453125,
+      "rugosidade": 7.631288099219091e-07
+    },
+    "desvio": {
+      "pan": 36.879425048828125,
+      "glcm": 0.6403899192810059,
+      "std": 15.058913230895996,
+      "grad": 132.36134338378906,
+      "rugosidade": 0.907569408416748
+    }
+  },
+  "blocos": 289,
+  "px_classificados_nesta_execucao": 3840586840,
+  "tempo_predicao_s": 1900.6,
+  "tempo_total_s": 4337.4
+}

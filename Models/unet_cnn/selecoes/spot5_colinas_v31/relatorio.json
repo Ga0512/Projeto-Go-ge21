@@ -1,0 +1,24 @@
+{
+  "dataset": "spot5_colinas_v30",
+  "criterio_classe_presente": 0.01,
+  "alvo_misto": 0.9,
+  "treino_original": 2656,
+  "treino_selecionado": 1635,
+  "mistos": 1472,
+  "puros_raros": 122,
+  "puros_vegetacao": 41,
+  "proporcao_mista": 0.9003058103975535,
+  "classes_treino_selecionado": {
+    "veg": 0.6221175091853774,
+    "nao_veg": 0.18222624085685876,
+    "agua": 0.1956562499577638
+  },
+  "blocos_originais": 108,
+  "blocos_preservados": 108,
+  "blocos_resgatados_por_veg_puro": 13,
+  "criterio_veg_puro": "maior taxa de FP nao vegetacao, depois p95; prioridade para blocos ainda nao representados",
+  "escores_modelo": "unetpp_spot5_colinas_v28 (treino in-sample)",
+  "sha256_manifest": "fe1670805d11785705cc33274cf16b58f7f9507cdf311fb922e0d27cc0945775",
+  "sha256_escores": "11bc4e15a73aec03ee38c83e9b393077db0afd2021d3a9ec23b3d02faa22f685",
+  "validacao_teste": "identicos ao v30; nao usados na selecao"
+}

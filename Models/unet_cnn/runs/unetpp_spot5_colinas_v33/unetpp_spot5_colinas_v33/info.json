@@ -1,0 +1,51 @@
+{
+  "run": "unetpp_spot5_colinas_v33",
+  "modelo": "/workspace/projeto-go/Models/unet_cnn/runs/unetpp_spot5_colinas_v33/modelo_melhor.pth",
+  "arquitetura": "unetpp",
+  "base": 32,
+  "epoca": 26,
+  "val_miou": 0.8045774959928487,
+  "imagem": "/workspace/projeto-go/Data/dados/spot5/colinas_do_sul/original/colinasdosul_sirgas_utm22s.tif",
+  "cena": "colinas_do_sul",
+  "dataset": "/workspace/projeto-go/Data/dados/datasets/spot5_colinas_v33_7b_fusion",
+  "passo": 128,
+  "ladrilho": 4096,
+  "margem_peso": 15,
+  "texturas": "_v26",
+  "ndvi_temporal": null,
+  "stack_fusionado": "../Data/dados/spot5/colinas_do_sul/fusion/spot5_colinas_7bandas_ndvi_variational.vrt",
+  "ndvi_std_zscore": null,
+  "classes": [
+    "Vegetação",
+    "Não vegetação",
+    "Água"
+  ],
+  "repr_codigo": [
+    3,
+    15,
+    33
+  ],
+  "estatisticas": {
+    "p2": 60.0,
+    "p98": 156.0,
+    "blocos": 64,
+    "media": {
+      "pan": 96.78240966796875,
+      "glcm": 1.510556697845459,
+      "std": 19.86720085144043,
+      "grad": 105.37337493896484,
+      "rugosidade": 8.793722372502089e-07
+    },
+    "desvio": {
+      "pan": 22.90373992919922,
+      "glcm": 0.6017413139343262,
+      "std": 11.440266609191895,
+      "grad": 83.10491943359375,
+      "rugosidade": 0.92507404088974
+    }
+  },
+  "blocos": 35,
+  "px_classificados_nesta_execucao": 332664363,
+  "tempo_predicao_s": 101.1,
+  "tempo_total_s": 279.2
+}

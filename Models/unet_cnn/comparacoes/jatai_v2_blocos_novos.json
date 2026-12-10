@@ -1,0 +1,1616 @@
+{
+  "spot5_v27": {
+    "modelo_mapa": "/mnt/d/Projects/projeto-go/Models/unet_cnn/runs/unetpp_spot5_jatai_v27/cena_jatai/unetpp_spot5_jatai_v27_classes.tif",
+    "amostra_v2": "/mnt/d/Projects/projeto-go/Data/dados/spot5/jatai/original/jatai_amostra_v2_valid.gpkg",
+    "criterio": "somente blocos v2 com ID ausente na v1",
+    "blocos": {
+      "2864": {
+        "rotulos": 360600,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360600,
+        "oa": 0.9850998336106489,
+        "miou": 0.9207683041485604,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 33574,
+            "ref_percentual": 9.31059345535219,
+            "precisao": 0.8844088220059432,
+            "recall": 0.9662536486566986,
+            "f1": 0.9235214575475055,
+            "iou": 0.857909768868673
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 327026,
+            "ref_percentual": 90.68940654464781,
+            "precisao": 0.9965022119727462,
+            "recall": 0.9870346700262365,
+            "f1": 0.9917458464232769,
+            "iou": 0.9836268394284478
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": null,
+            "recall": null,
+            "f1": null,
+            "iou": null
+          }
+        },
+        "matriz_confusao": [
+          [
+            32441,
+            1133,
+            0
+          ],
+          [
+            4240,
+            322786,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "2865": {
+        "rotulos": 360000,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360000,
+        "oa": 0.9642944444444445,
+        "miou": 0.9110315388306247,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 92738,
+            "ref_percentual": 25.760555555555555,
+            "precisao": 0.9418558343289526,
+            "recall": 0.918070262459833,
+            "f1": 0.9298109580962574,
+            "iou": 0.8688287037981918
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 267262,
+            "ref_percentual": 74.23944444444444,
+            "precisao": 0.9718179255500661,
+            "recall": 0.9803339045580741,
+            "f1": 0.9760573401928972,
+            "iou": 0.9532343738630575
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": null,
+            "recall": null,
+            "f1": null,
+            "iou": null
+          }
+        },
+        "matriz_confusao": [
+          [
+            85140,
+            7598,
+            0
+          ],
+          [
+            5256,
+            262006,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "2961": {
+        "rotulos": 361201,
+        "sem_previsao": 0,
+        "pixels_avaliados": 361201,
+        "oa": 0.9847619469492056,
+        "miou": 0.5839405084437154,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 23241,
+            "ref_percentual": 6.434367568196102,
+            "precisao": 0.9800844247212902,
+            "recall": 0.7792263671959038,
+            "f1": 0.8681895539202761,
+            "iou": 0.7670803507137108
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 337960,
+            "ref_percentual": 93.5656324318039,
+            "precisao": 0.985813780315087,
+            "recall": 0.9988963190910167,
+            "f1": 0.9923119318641104,
+            "iou": 0.9847411746174355
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            18110,
+            4858,
+            273
+          ],
+          [
+            368,
+            337587,
+            5
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "2962": {
+        "rotulos": 360600,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360600,
+        "oa": 0.9822712146422629,
+        "miou": 0.9339006685463389,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 55996,
+            "ref_percentual": 15.528563505268997,
+            "precisao": 0.9748788940586287,
+            "recall": 0.9092613758125581,
+            "f1": 0.9409275292682702,
+            "iou": 0.8884448942556014
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 304604,
+            "ref_percentual": 84.47143649473101,
+            "precisao": 0.9835232007990323,
+            "recall": 0.9956927683155835,
+            "f1": 0.9895705711633552,
+            "iou": 0.9793564428370763
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": null,
+            "recall": null,
+            "f1": null,
+            "iou": null
+          }
+        },
+        "matriz_confusao": [
+          [
+            50915,
+            5081,
+            0
+          ],
+          [
+            1312,
+            303292,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "3141": {
+        "rotulos": 360000,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360000,
+        "oa": 0.9279777777777778,
+        "miou": 0.6002065032095488,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 154897,
+            "ref_percentual": 43.026944444444446,
+            "precisao": 0.8886706850352248,
+            "recall": 0.9699090363273659,
+            "f1": 0.92751440019262,
+            "iou": 0.8648269033721319
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 190039,
+            "ref_percentual": 52.78861111111111,
+            "precisao": 0.9634471732235997,
+            "recall": 0.9671278000831408,
+            "f1": 0.9652839781094736,
+            "iou": 0.9328974884778592
+          },
+          "agua": {
+            "ref_pixels": 15064,
+            "ref_percentual": 4.184444444444445,
+            "precisao": 0.24719101123595505,
+            "recall": 0.0029208709506107276,
+            "f1": 0.005773520535362813,
+            "iou": 0.002895117778655086
+          }
+        },
+        "matriz_confusao": [
+          [
+            150236,
+            4527,
+            134
+          ],
+          [
+            6247,
+            183792,
+            0
+          ],
+          [
+            12574,
+            2446,
+            44
+          ]
+        ]
+      },
+      "3631": {
+        "rotulos": 360000,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360000,
+        "oa": 0.8226416666666667,
+        "miou": 0.5116173545582626,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 185475,
+            "ref_percentual": 51.520833333333336,
+            "precisao": 0.8880342943751344,
+            "recall": 0.8466046637013075,
+            "f1": 0.8668247321948567,
+            "iou": 0.7649520394791327
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 144020,
+            "ref_percentual": 40.00555555555555,
+            "precisao": 0.761888476410593,
+            "recall": 0.9590473545340925,
+            "f1": 0.8491741697893388,
+            "iou": 0.7378824384171978
+          },
+          "agua": {
+            "ref_pixels": 30505,
+            "ref_percentual": 8.473611111111111,
+            "precisao": 0.5320275277924827,
+            "recall": 0.032945418783805934,
+            "f1": 0.062048527505093536,
+            "iou": 0.032017585778457425
+          }
+        },
+        "matriz_confusao": [
+          [
+            157024,
+            27567,
+            884
+          ],
+          [
+            5898,
+            138122,
+            0
+          ],
+          [
+            13900,
+            15600,
+            1005
+          ]
+        ]
+      },
+      "3732": {
+        "rotulos": 360000,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360000,
+        "oa": 0.9269361111111111,
+        "miou": 0.5734897715063084,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 98551,
+            "ref_percentual": 27.37527777777778,
+            "precisao": 0.8295143576458569,
+            "recall": 0.9227506570202231,
+            "f1": 0.8736520014026391,
+            "iou": 0.7756501565152123
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 249331,
+            "ref_percentual": 69.25861111111111,
+            "precisao": 0.9696203542827472,
+            "recall": 0.9736414645591603,
+            "f1": 0.9716267490634306,
+            "iou": 0.944819158003713
+          },
+          "agua": {
+            "ref_pixels": 12118,
+            "ref_percentual": 3.366111111111111,
+            "precisao": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            90938,
+            7606,
+            7
+          ],
+          [
+            6572,
+            242759,
+            0
+          ],
+          [
+            12118,
+            0,
+            0
+          ]
+        ]
+      },
+      "3923": {
+        "rotulos": 360000,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360000,
+        "oa": 0.7272055555555555,
+        "miou": 0.46683401610299863,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 16786,
+            "ref_percentual": 4.6627777777777775,
+            "precisao": 0.8217356833567115,
+            "recall": 0.8026927201239128,
+            "f1": 0.8121025826477413,
+            "iou": 0.6836470647927343
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 251120,
+            "ref_percentual": 69.75555555555556,
+            "precisao": 0.7226966082851671,
+            "recall": 0.9888499522140809,
+            "f1": 0.8350792471104146,
+            "iou": 0.7168549835162614
+          },
+          "agua": {
+            "ref_pixels": 92094,
+            "ref_percentual": 25.581666666666667,
+            "precisao": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            13474,
+            3311,
+            1
+          ],
+          [
+            2800,
+            248320,
+            0
+          ],
+          [
+            123,
+            91971,
+            0
+          ]
+        ]
+      },
+      "4320": {
+        "rotulos": 360000,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360000,
+        "oa": 0.8990777777777778,
+        "miou": 0.5525667578919812,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 101128,
+            "ref_percentual": 28.09111111111111,
+            "precisao": 0.8321864594894561,
+            "recall": 0.8897239142472906,
+            "f1": 0.859993882856706,
+            "iou": 0.7543765510765309
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 241396,
+            "ref_percentual": 67.05444444444444,
+            "precisao": 0.9297816295022999,
+            "recall": 0.9679903560953785,
+            "f1": 0.9485013557615808,
+            "iou": 0.9020471504730875
+          },
+          "agua": {
+            "ref_pixels": 17476,
+            "ref_percentual": 4.854444444444445,
+            "precisao": 0.040780141843971635,
+            "recall": 0.0013160906385900665,
+            "f1": 0.002549889135254989,
+            "iou": 0.0012765721263251373
+          }
+        },
+        "matriz_confusao": [
+          [
+            89976,
+            10641,
+            511
+          ],
+          [
+            7697,
+            233669,
+            30
+          ],
+          [
+            10447,
+            7006,
+            23
+          ]
+        ]
+      },
+      "6164": {
+        "rotulos": 360000,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360000,
+        "oa": 0.8266333333333333,
+        "miou": 0.7027108854744413,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 179078,
+            "ref_percentual": 49.74388888888889,
+            "precisao": 0.7730127677100495,
+            "recall": 0.9223075978065424,
+            "f1": 0.8410865148112502,
+            "iou": 0.725754360062748
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 180922,
+            "ref_percentual": 50.25611111111111,
+            "precisao": 0.9049242838399301,
+            "recall": 0.731934203689988,
+            "f1": 0.8092880846304751,
+            "iou": 0.6796674108861345
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": null,
+            "recall": null,
+            "f1": null,
+            "iou": null
+          }
+        },
+        "matriz_confusao": [
+          [
+            165165,
+            13913,
+            0
+          ],
+          [
+            48499,
+            132423,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "6261": {
+        "rotulos": 360600,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360600,
+        "oa": 0.5169855795895729,
+        "miou": 0.31727899337554055,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 48288,
+            "ref_percentual": 13.391014975041598,
+            "precisao": 0.1817193481020019,
+            "recall": 0.7442221669980119,
+            "f1": 0.29211254668785486,
+            "iou": 0.17103735150776728
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 312312,
+            "ref_percentual": 86.6089850249584,
+            "precisao": 0.9241520765909886,
+            "recall": 0.48185148185148186,
+            "f1": 0.6334323194100402,
+            "iou": 0.4635206352433138
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": null,
+            "recall": null,
+            "f1": null,
+            "iou": null
+          }
+        },
+        "matriz_confusao": [
+          [
+            35937,
+            12351,
+            0
+          ],
+          [
+            161824,
+            150488,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "7035": {
+        "rotulos": 360000,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360000,
+        "oa": 0.6788472222222223,
+        "miou": 0.5134088778763035,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 230661,
+            "ref_percentual": 64.0725,
+            "precisao": 0.9986563334373592,
+            "recall": 0.49943857002267394,
+            "f1": 0.6658690179962257,
+            "iou": 0.49910318175516427
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 129339,
+            "ref_percentual": 35.9275,
+            "precisao": 0.5280489200634391,
+            "recall": 0.9988015988990173,
+            "f1": 0.6908549319086696,
+            "iou": 0.5277145739974428
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": null,
+            "recall": null,
+            "f1": null,
+            "iou": null
+          }
+        },
+        "matriz_confusao": [
+          [
+            115201,
+            115460,
+            0
+          ],
+          [
+            155,
+            129184,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "7522": {
+        "rotulos": 360000,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360000,
+        "oa": 0.6236083333333333,
+        "miou": 0.39761223170588306,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 128711,
+            "ref_percentual": 35.753055555555555,
+            "precisao": 0.4580543131779881,
+            "recall": 0.2880406492063615,
+            "f1": 0.3536768598943949,
+            "iou": 0.21482833550630162
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 231289,
+            "ref_percentual": 64.24694444444444,
+            "precisao": 0.6716249435609292,
+            "recall": 0.8103498220840594,
+            "f1": 0.7344944949652298,
+            "iou": 0.5803961279054645
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": null,
+            "recall": null,
+            "f1": null,
+            "iou": null
+          }
+        },
+        "matriz_confusao": [
+          [
+            37074,
+            91637,
+            0
+          ],
+          [
+            43864,
+            187425,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "7618": {
+        "rotulos": 360601,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360601,
+        "oa": 0.8424990501967549,
+        "miou": 0.6306006144864864,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 100328,
+            "ref_percentual": 27.822440869548338,
+            "precisao": 0.9721685936788217,
+            "recall": 0.4466948409217766,
+            "f1": 0.6121275447834075,
+            "iou": 0.44105461022920744
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 260273,
+            "ref_percentual": 72.17755913045167,
+            "precisao": 0.8234923784268463,
+            "recall": 0.9950705605268314,
+            "f1": 0.9011874211648037,
+            "iou": 0.8201466187437655
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": null,
+            "recall": null,
+            "f1": null,
+            "iou": null
+          }
+        },
+        "matriz_confusao": [
+          [
+            44816,
+            55512,
+            0
+          ],
+          [
+            1283,
+            258990,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "7619": {
+        "rotulos": 360600,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360600,
+        "oa": 0.9535884636716584,
+        "miou": 0.5948392122168943,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 97906,
+            "ref_percentual": 27.15085967831392,
+            "precisao": 0.8906686175230542,
+            "recall": 0.9450697607909627,
+            "f1": 0.9170631144941326,
+            "iou": 0.8468296968809489
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 262694,
+            "ref_percentual": 72.84914032168608,
+            "precisao": 0.9791803023219573,
+            "recall": 0.9567633824906545,
+            "f1": 0.9678420560135856,
+            "iou": 0.9376879397697342
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            92528,
+            5344,
+            34
+          ],
+          [
+            11358,
+            251336,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "7623": {
+        "rotulos": 360000,
+        "sem_previsao": 0,
+        "pixels_avaliados": 360000,
+        "oa": 0.8142972222222222,
+        "miou": 0.6804326681797752,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 174943,
+            "ref_percentual": 48.59527777777778,
+            "precisao": 0.9324361087551409,
+            "recall": 0.6661255380323877,
+            "f1": 0.7770979691318713,
+            "iou": 0.635453985287943
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 185057,
+            "ref_percentual": 51.40472222222222,
+            "precisao": 0.7514743300627176,
+            "recall": 0.9543708154784742,
+            "f1": 0.84085612468131,
+            "iou": 0.7254113510716075
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": null,
+            "recall": null,
+            "f1": null,
+            "iou": null
+          }
+        },
+        "matriz_confusao": [
+          [
+            116534,
+            58409,
+            0
+          ],
+          [
+            8444,
+            176613,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "total_rotulado": 5764202,
+    "divergencia_mascara_v2_pixels": 4202,
+    "sem_previsao": 0,
+    "cobertura_percentual": 100.0,
+    "pixels_avaliados": 5764202,
+    "oa": 0.8423322083438436,
+    "miou": 0.47759342425977797,
+    "classes": {
+      "vegetacao": {
+        "ref_pixels": 1722301,
+        "ref_percentual": 29.879261691384166,
+        "precisao": 0.7801977490954466,
+        "recall": 0.7521966253285576,
+        "f1": 0.7659413578558993,
+        "iou": 0.6206685255452071
+      },
+      "nao_vegetacao": {
+        "ref_pixels": 3874644,
+        "ref_percentual": 67.21908774189384,
+        "precisao": 0.8678365465158557,
+        "recall": 0.9184823173432192,
+        "f1": 0.8924414766544203,
+        "iou": 0.8057736524465003
+      },
+      "agua": {
+        "ref_pixels": 167257,
+        "ref_percentual": 2.901650566721985,
+        "precisao": 0.3632666892578787,
+        "recall": 0.006409298265543445,
+        "f1": 0.01259635269787554,
+        "iou": 0.0063380947876265255
+      }
+    },
+    "matriz_confusao": [
+      [
+        1295509,
+        424948,
+        1844
+      ],
+      [
+        315817,
+        3558792,
+        35
+      ],
+      [
+        49162,
+        117023,
+        1072
+      ]
+    ]
+  },
+  "wv_v4": {
+    "modelo_mapa": "/mnt/d/Projects/projeto-go/Models/unet_cnn/runs/unetpp_wv_v4/cena_jatai/unetpp_wv_v4cena_jatai_classes.tif",
+    "amostra_v2": "/mnt/d/Projects/projeto-go/Data/dados/wv1/jatai/gt/jatai_amostra_v2_valid.gpkg",
+    "criterio": "somente blocos v2 com ID ausente na v1",
+    "blocos": {
+      "2880": {
+        "rotulos": 9542786,
+        "sem_previsao": 21762,
+        "pixels_avaliados": 9521024,
+        "oa": 0.621556252772811,
+        "miou": 0.21392142453041696,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 90371,
+            "ref_percentual": 0.9491731141524273,
+            "precisao": 0.023737983295041308,
+            "recall": 0.9687067754036139,
+            "f1": 0.04634040343459869,
+            "iou": 0.023719794132031326
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 9430653,
+            "ref_percentual": 99.05082688584757,
+            "precisao": 0.9995156977364141,
+            "recall": 0.6182296178217987,
+            "f1": 0.7639400366370417,
+            "iou": 0.6180444794592196
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            87543,
+            2825,
+            3
+          ],
+          [
+            3600344,
+            5830309,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "3947": {
+        "rotulos": 9543576,
+        "sem_previsao": 59316,
+        "pixels_avaliados": 9484260,
+        "oa": 0.9533492333613798,
+        "miou": 0.589620325625469,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 2138152,
+            "ref_percentual": 22.544215363138505,
+            "precisao": 0.8327509116208504,
+            "recall": 0.9944858924903375,
+            "f1": 0.9064605438135754,
+            "iou": 0.8289234912243018
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 7346108,
+            "ref_percentual": 77.4557846368615,
+            "precisao": 0.9983768589137703,
+            "recall": 0.9413760320430901,
+            "f1": 0.9690389433720823,
+            "iou": 0.939937485652105
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            2126362,
+            11243,
+            547
+          ],
+          [
+            427057,
+            6915450,
+            3601
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "4132": {
+        "rotulos": 9537166,
+        "sem_previsao": 58917,
+        "pixels_avaliados": 9478249,
+        "oa": 0.9531171844082171,
+        "miou": 0.6027610989401315,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 3149468,
+            "ref_percentual": 33.22837372177076,
+            "precisao": 0.8931458446152951,
+            "recall": 0.9797902375893326,
+            "f1": 0.9344639014775908,
+            "iou": 0.8769894354338839
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 6328781,
+            "ref_percentual": 66.77162627822923,
+            "precisao": 0.9903264395833281,
+            "recall": 0.9398435496503987,
+            "f1": 0.9644248138581231,
+            "iou": 0.9312938613865107
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            3085818,
+            58101,
+            5549
+          ],
+          [
+            369181,
+            5948064,
+            11536
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "4242": {
+        "rotulos": 9546621,
+        "sem_previsao": 82582,
+        "pixels_avaliados": 9464039,
+        "oa": 0.8368523206635138,
+        "miou": 0.4797441943373169,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 4106744,
+            "ref_percentual": 43.393143244654844,
+            "precisao": 0.7277871586398923,
+            "recall": 0.9986200746869053,
+            "f1": 0.8419599416490218,
+            "iou": 0.7270559732173281
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 5357295,
+            "ref_percentual": 56.606856755345156,
+            "precisao": 0.9986833024709195,
+            "recall": 0.7128459418419184,
+            "f1": 0.8318962024367907,
+            "iou": 0.7121766097946228
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            4101077,
+            5035,
+            632
+          ],
+          [
+            1533918,
+            3818926,
+            4451
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "5120": {
+        "rotulos": 9550752,
+        "sem_previsao": 36588,
+        "pixels_avaliados": 9514164,
+        "oa": 0.9093217228544725,
+        "miou": 0.4557835528411178,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 741557,
+            "ref_percentual": 7.794242352770039,
+            "precisao": 0.46955717355362303,
+            "recall": 0.9815941323458615,
+            "f1": 0.6352398464410292,
+            "iou": 0.46545896345557436
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 8772607,
+            "ref_percentual": 92.20575764722996,
+            "precisao": 0.9983812508859523,
+            "recall": 0.9032124658040649,
+            "f1": 0.9484154091494024,
+            "iou": 0.9018916950677791
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            727908,
+            12847,
+            802
+          ],
+          [
+            822293,
+            7923528,
+            26786
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "5412": {
+        "rotulos": 9551483,
+        "sem_previsao": 100629,
+        "pixels_avaliados": 9450854,
+        "oa": 0.8096986790823347,
+        "miou": 0.43293305691091355,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 5540161,
+            "ref_percentual": 58.62074474962792,
+            "precisao": 0.7579434861677504,
+            "recall": 0.9930139214365792,
+            "f1": 0.8596993052578333,
+            "iou": 0.7539233372581781
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 3910693,
+            "ref_percentual": 41.37925525037208,
+            "precisao": 0.9831839738535203,
+            "recall": 0.5500014958985531,
+            "f1": 0.7053975752201245,
+            "iou": 0.5448758334745626
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            5501457,
+            36788,
+            1916
+          ],
+          [
+            1756943,
+            2150887,
+            2863
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "5518": {
+        "rotulos": 9558008,
+        "sem_previsao": 41228,
+        "pixels_avaliados": 9516780,
+        "oa": 0.65813867715761,
+        "miou": 0.30964309652803074,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 1689771,
+            "ref_percentual": 17.755700982895476,
+            "precisao": 0.34152215701630373,
+            "recall": 0.9935902557210415,
+            "f1": 0.5083213729224574,
+            "iou": 0.34077137239563937
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 7783719,
+            "ref_percentual": 81.7894182696248,
+            "precisao": 0.9976449558815497,
+            "recall": 0.5889756554675214,
+            "f1": 0.74067938814256,
+            "iou": 0.5881579171884528
+          },
+          "agua": {
+            "ref_pixels": 43290,
+            "ref_percentual": 0.4548807474797148,
+            "precisao": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            1678940,
+            10822,
+            9
+          ],
+          [
+            3193820,
+            4584421,
+            5478
+          ],
+          [
+            43290,
+            0,
+            0
+          ]
+        ]
+      },
+      "5524": {
+        "rotulos": 9562593,
+        "sem_previsao": 45541,
+        "pixels_avaliados": 9517052,
+        "oa": 0.7904338444299769,
+        "miou": 0.5550200818526452,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 3799891,
+            "ref_percentual": 39.92718543515366,
+            "precisao": 0.6662262632593473,
+            "recall": 0.9555897787594434,
+            "f1": 0.7850939823227548,
+            "iou": 0.6462178727402804
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 5533658,
+            "ref_percentual": 58.14466496557968,
+            "precisao": 0.9578498825094303,
+            "recall": 0.6912579346247997,
+            "f1": 0.8030055095059708,
+            "iou": 0.6708514666383725
+          },
+          "agua": {
+            "ref_pixels": 183503,
+            "ref_percentual": 1.9281495992666637,
+            "precisao": 0.9050167954775105,
+            "recall": 0.3611821060146156,
+            "f1": 0.5163104655737194,
+            "iou": 0.3479909061792827
+          }
+        },
+        "matriz_confusao": [
+          [
+            3631137,
+            163213,
+            5541
+          ],
+          [
+            1707058,
+            3825185,
+            1415
+          ],
+          [
+            112111,
+            5114,
+            66278
+          ]
+        ]
+      },
+      "5617": {
+        "rotulos": 9559997,
+        "sem_previsao": 11870,
+        "pixels_avaliados": 9548127,
+        "oa": 0.963170787317764,
+        "miou": 0.6105159738324966,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 1996469,
+            "ref_percentual": 20.90953545129846,
+            "precisao": 0.8561639066181047,
+            "recall": 0.9915175241889556,
+            "f1": 0.9188829879825445,
+            "iou": 0.8499385152286444
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 7486616,
+            "ref_percentual": 78.40926288475217,
+            "precisao": 0.9976602905597799,
+            "recall": 0.9637999331072944,
+            "f1": 0.980437849009908,
+            "iou": 0.9616263687876306
+          },
+          "agua": {
+            "ref_pixels": 65042,
+            "ref_percentual": 0.6812016639493799,
+            "precisao": 0.3828392246294185,
+            "recall": 0.020648196549921588,
+            "f1": 0.03918307804522247,
+            "iou": 0.019983037481214754
+          }
+        },
+        "matriz_confusao": [
+          [
+            1979534,
+            16922,
+            13
+          ],
+          [
+            268864,
+            7215600,
+            2152
+          ],
+          [
+            63699,
+            0,
+            1343
+          ]
+        ]
+      },
+      "6390": {
+        "rotulos": 9557945,
+        "sem_previsao": 63376,
+        "pixels_avaliados": 9494569,
+        "oa": 0.8064838962147729,
+        "miou": 0.6401015427660787,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 2887946,
+            "ref_percentual": 30.41682039490155,
+            "precisao": 0.612671989809306,
+            "recall": 0.9952582215872458,
+            "f1": 0.758449378800243,
+            "iou": 0.6108888077936967
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 6583241,
+            "ref_percentual": 69.33691250229474,
+            "precisao": 0.9977344276722789,
+            "recall": 0.7236092374561405,
+            "f1": 0.8388445178235975,
+            "iou": 0.7224222170930252
+          },
+          "agua": {
+            "ref_pixels": 23382,
+            "ref_percentual": 0.24626710280371863,
+            "precisao": 0.6710191859048017,
+            "recall": 0.8241809939269523,
+            "f1": 0.7397554749428994,
+            "iou": 0.5869936034115139
+          }
+        },
+        "matriz_confusao": [
+          [
+            2874252,
+            9662,
+            4032
+          ],
+          [
+            1814131,
+            4763694,
+            5416
+          ],
+          [
+            2956,
+            1155,
+            19271
+          ]
+        ]
+      },
+      "6580": {
+        "rotulos": 9555241,
+        "sem_previsao": 5260,
+        "pixels_avaliados": 9549981,
+        "oa": 0.8655418267324302,
+        "miou": 0.48508324189401114,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 2192765,
+            "ref_percentual": 22.96093573379884,
+            "precisao": 0.6317575664139579,
+            "recall": 0.994193632240573,
+            "f1": 0.7725808132105066,
+            "iou": 0.6294351770981457
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 7357216,
+            "ref_percentual": 77.03906426620115,
+            "precisao": 0.9979787481586783,
+            "recall": 0.8271980868850392,
+            "f1": 0.9045984973932804,
+            "iou": 0.8258145485838876
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            2180033,
+            12326,
+            406
+          ],
+          [
+            1270710,
+            6085875,
+            631
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "6851": {
+        "rotulos": 9540517,
+        "sem_previsao": 147411,
+        "pixels_avaliados": 9393106,
+        "oa": 0.8990399980581503,
+        "miou": 0.5796512770055966,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 6761287,
+            "ref_percentual": 71.9813765542516,
+            "precisao": 0.923629801219511,
+            "recall": 0.9400667358152376,
+            "f1": 0.9317757854672812,
+            "iou": 0.8722661149137823
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 2624603,
+            "ref_percentual": 27.941801146500424,
+            "precisao": 0.8378884552336893,
+            "recall": 0.7940000830601809,
+            "f1": 0.815354097340822,
+            "iou": 0.6882681951717339
+          },
+          "agua": {
+            "ref_pixels": 7216,
+            "ref_percentual": 0.07682229924798038,
+            "precisao": 0.19624097176625083,
+            "recall": 0.6626940133037694,
+            "f1": 0.3028115501519757,
+            "iou": 0.17841952093127378
+          }
+        },
+        "matriz_confusao": [
+          [
+            6356061,
+            403051,
+            2175
+          ],
+          [
+            523257,
+            2083935,
+            17411
+          ],
+          [
+            2293,
+            141,
+            4782
+          ]
+        ]
+      },
+      "6951": {
+        "rotulos": 9542771,
+        "sem_previsao": 10759,
+        "pixels_avaliados": 9532012,
+        "oa": 0.8407184128597405,
+        "miou": 0.40374773171711253,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 967611,
+            "ref_percentual": 10.151172700999537,
+            "precisao": 0.38921260281904735,
+            "recall": 0.9947551237015702,
+            "f1": 0.5595090455423329,
+            "iou": 0.3884155216739861
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 8564401,
+            "ref_percentual": 89.84882729900046,
+            "precisao": 0.9992807822028529,
+            "recall": 0.8233152557896343,
+            "f1": 0.9028035786922949,
+            "iou": 0.8228276734773515
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            962536,
+            5075,
+            0
+          ],
+          [
+            1510498,
+            7051202,
+            2701
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "6956": {
+        "rotulos": 9546353,
+        "sem_previsao": 15964,
+        "pixels_avaliados": 9530389,
+        "oa": 0.6430470991268037,
+        "miou": 0.30202225355762474,
+        "classes": {
+          "vegetacao": {
+            "ref_pixels": 1801290,
+            "ref_percentual": 18.90048769258002,
+            "precisao": 0.3462087345304041,
+            "recall": 0.9999933381076895,
+            "f1": 0.5143454094475609,
+            "iou": 0.3462079360292638
+          },
+          "nao_vegetacao": {
+            "ref_pixels": 7729099,
+            "ref_percentual": 81.09951230741999,
+            "precisao": 0.9999972268588885,
+            "recall": 0.5598596938659991,
+            "f1": 0.7178326856233601,
+            "iou": 0.5598588246436104
+          },
+          "agua": {
+            "ref_pixels": 0,
+            "ref_percentual": 0.0,
+            "precisao": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "iou": 0.0
+          }
+        },
+        "matriz_confusao": [
+          [
+            1801278,
+            12,
+            0
+          ],
+          [
+            3401589,
+            4327211,
+            299
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "total_rotulado": 133695809,
+    "divergencia_mascara_v2_pixels": null,
+    "sem_previsao": 701203,
+    "cobertura_percentual": 99.4755235745647,
+    "pixels_avaliados": 132994606,
+    "oa": 0.824919899382987,
+    "miou": 0.5293309511484262,
+    "classes": {
+      "vegetacao": {
+        "ref_pixels": 37863483,
+        "ref_percentual": 28.46993884849736,
+        "precisao": 0.6232394974369748,
+        "recall": 0.9796757472100494,
+        "f1": 0.7618277040927854,
+        "iou": 0.6152840817154536
+      },
+      "nao_vegetacao": {
+        "ref_pixels": 94808690,
+        "ref_percentual": 71.2876204919168,
+        "precisao": 0.9897059741259588,
+        "recall": 0.7649540036889023,
+        "f1": 0.8629359043400475,
+        "iou": 0.7589157969491589
+      },
+      "agua": {
+        "ref_pixels": 322433,
+        "ref_percentual": 0.24244065958584818,
+        "precisao": 0.462908820989805,
+        "recall": 0.28431953305027713,
+        "f1": 0.352272552606096,
+        "iou": 0.21379297478066595
+      }
+    },
+    "matriz_confusao": [
+      [
+        37093936,
+        747922,
+        21625
+      ],
+      [
+        22199663,
+        72524287,
+        84740
+      ],
+      [
+        224349,
+        6410,
+        91674
+      ]
+    ]
+  }
+}

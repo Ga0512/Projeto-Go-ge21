@@ -1,0 +1,53 @@
+{
+  "run": "unetpp_spot5_jatai_v28_borda_r5_a4_veg5",
+  "modelo": "/workspace/projeto-go-borda-v28-veg5-dot/Models/unet_cnn/runs/unetpp_spot5_jatai_v28_borda_r5_a4_veg5/modelo_melhor.pth",
+  "arquitetura": "unetpp",
+  "base": 32,
+  "epoca": 4,
+  "val_miou": 0.7696457602118905,
+  "imagem": "/workspace/projeto-go-borda-v28-veg5-dot/Data/dados/spot5/jatai/original/jatai_spot5_mosaico_7b_29_11.tif",
+  "cena": "jatai",
+  "dataset": "/workspace/projeto-go-borda-v28-veg5-dot/Data/dados/datasets/spot5_jatai_v28_7b_v1v2",
+  "passo": 192,
+  "ladrilho": 4096,
+  "margem_peso": 15,
+  "texturas": null,
+  "ndvi_temporal": null,
+  "stack_fusionado": null,
+  "ndvi_std_zscore": null,
+  "classes": [
+    "Vegetação",
+    "Não vegetação",
+    "Água"
+  ],
+  "repr_codigo": [
+    3,
+    15,
+    33
+  ],
+  "estatisticas": {
+    "metodo": "zscore_amostra_treino_256_patches",
+    "media": {
+      "PAN": 99.92077571153641,
+      "IDM": 32404.346090734005,
+      "Sum_Average": 25334.31232637167,
+      "NDVI_Median": 46393.241227686405,
+      "NDVI_Minimum": 48499.59977054596,
+      "NDVI_StdDev": 19470.783450067043,
+      "MNDWI_median": 5036.871119201183
+    },
+    "desvio": {
+      "PAN": 24.408258281006045,
+      "IDM": 9483.988664001346,
+      "Sum_Average": 5830.905201040855,
+      "NDVI_Median": 7399.61031856463,
+      "NDVI_Minimum": 5034.652925839234,
+      "NDVI_StdDev": 7722.784897223053,
+      "MNDWI_median": 682.7005540512899
+    }
+  },
+  "blocos": 78,
+  "px_classificados_nesta_execucao": 776657074,
+  "tempo_predicao_s": 171.0,
+  "tempo_total_s": 366.3
+}

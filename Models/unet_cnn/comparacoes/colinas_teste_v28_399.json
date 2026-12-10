@@ -1,0 +1,921 @@
+{
+  "teste": "teste completo spot5_colinas_v28, fora do treino v32",
+  "n_patches": 399,
+  "patches": [
+    "colinas_do_sul_22144_10432",
+    "colinas_do_sul_22144_10720",
+    "colinas_do_sul_22144_10848",
+    "colinas_do_sul_22144_11040",
+    "colinas_do_sul_22144_11136",
+    "colinas_do_sul_22144_11296",
+    "colinas_do_sul_22144_11456",
+    "colinas_do_sul_22144_11552",
+    "colinas_do_sul_22144_11712",
+    "colinas_do_sul_22144_11840",
+    "colinas_do_sul_22144_11936",
+    "colinas_do_sul_22144_12192",
+    "colinas_do_sul_22144_12288",
+    "colinas_do_sul_22144_12384",
+    "colinas_do_sul_22144_12480",
+    "colinas_do_sul_22144_12736",
+    "colinas_do_sul_22144_12896",
+    "colinas_do_sul_22144_13056",
+    "colinas_do_sul_22144_13152",
+    "colinas_do_sul_22144_13248",
+    "colinas_do_sul_22144_13408",
+    "colinas_do_sul_22144_13504",
+    "colinas_do_sul_22144_13664",
+    "colinas_do_sul_22144_13824",
+    "colinas_do_sul_22144_14016",
+    "colinas_do_sul_22144_14112",
+    "colinas_do_sul_22176_10368",
+    "colinas_do_sul_22176_10496",
+    "colinas_do_sul_22176_10592",
+    "colinas_do_sul_22176_10976",
+    "colinas_do_sul_22176_11200",
+    "colinas_do_sul_22176_11360",
+    "colinas_do_sul_22176_11616",
+    "colinas_do_sul_22176_12064",
+    "colinas_do_sul_22176_12608",
+    "colinas_do_sul_22176_12800",
+    "colinas_do_sul_22176_12960",
+    "colinas_do_sul_22176_13600",
+    "colinas_do_sul_22176_13760",
+    "colinas_do_sul_22176_13952",
+    "colinas_do_sul_22208_10752",
+    "colinas_do_sul_22208_11104",
+    "colinas_do_sul_22208_11424",
+    "colinas_do_sul_22208_11680",
+    "colinas_do_sul_22208_11872",
+    "colinas_do_sul_22208_11968",
+    "colinas_do_sul_22208_12224",
+    "colinas_do_sul_22208_12320",
+    "colinas_do_sul_22208_12416",
+    "colinas_do_sul_22208_12512",
+    "colinas_do_sul_22208_12704",
+    "colinas_do_sul_22208_13088",
+    "colinas_do_sul_22208_13184",
+    "colinas_do_sul_22208_13376",
+    "colinas_do_sul_22208_13888",
+    "colinas_do_sul_22208_14048",
+    "colinas_do_sul_22240_10400",
+    "colinas_do_sul_22240_10560",
+    "colinas_do_sul_22240_10656",
+    "colinas_do_sul_22240_10912",
+    "colinas_do_sul_22240_11040",
+    "colinas_do_sul_22240_11232",
+    "colinas_do_sul_22240_11488",
+    "colinas_do_sul_22240_11584",
+    "colinas_do_sul_22240_11776",
+    "colinas_do_sul_22240_12576",
+    "colinas_do_sul_22240_12896",
+    "colinas_do_sul_22240_12992",
+    "colinas_do_sul_22240_13312",
+    "colinas_do_sul_22240_13440",
+    "colinas_do_sul_22240_13536",
+    "colinas_do_sul_22240_13728",
+    "colinas_do_sul_22240_14112",
+    "colinas_do_sul_22272_10496",
+    "colinas_do_sul_22272_10848",
+    "colinas_do_sul_22272_11136",
+    "colinas_do_sul_22272_11360",
+    "colinas_do_sul_22272_11904",
+    "colinas_do_sul_22272_12000",
+    "colinas_do_sul_22272_12128",
+    "colinas_do_sul_22272_12256",
+    "colinas_do_sul_22272_12352",
+    "colinas_do_sul_22272_12448",
+    "colinas_do_sul_22272_12768",
+    "colinas_do_sul_22272_13056",
+    "colinas_do_sul_22272_13600",
+    "colinas_do_sul_22272_13856",
+    "colinas_do_sul_22272_13984",
+    "colinas_do_sul_22304_10432",
+    "colinas_do_sul_22304_10688",
+    "colinas_do_sul_22304_10944",
+    "colinas_do_sul_22304_11200",
+    "colinas_do_sul_22304_11712",
+    "colinas_do_sul_22304_12064",
+    "colinas_do_sul_22304_12544",
+    "colinas_do_sul_22304_12640",
+    "colinas_do_sul_22304_13120",
+    "colinas_do_sul_22304_13280",
+    "colinas_do_sul_22304_13504",
+    "colinas_do_sul_22304_13792",
+    "colinas_do_sul_22304_13920",
+    "colinas_do_sul_22304_14080",
+    "colinas_do_sul_22336_10368",
+    "colinas_do_sul_22336_10560",
+    "colinas_do_sul_22336_10752",
+    "colinas_do_sul_22336_10880",
+    "colinas_do_sul_22336_11104",
+    "colinas_do_sul_22336_11328",
+    "colinas_do_sul_22336_11424",
+    "colinas_do_sul_22336_11552",
+    "colinas_do_sul_22336_11648",
+    "colinas_do_sul_22336_11808",
+    "colinas_do_sul_22336_11936",
+    "colinas_do_sul_22336_12160",
+    "colinas_do_sul_22336_12288",
+    "colinas_do_sul_22336_12480",
+    "colinas_do_sul_22336_12704",
+    "colinas_do_sul_22336_12800",
+    "colinas_do_sul_22336_12896",
+    "colinas_do_sul_22336_13024",
+    "colinas_do_sul_22336_13216",
+    "colinas_do_sul_22336_13376",
+    "colinas_do_sul_22336_13696",
+    "colinas_do_sul_22336_14016",
+    "colinas_do_sul_22368_10496",
+    "colinas_do_sul_22368_10624",
+    "colinas_do_sul_22368_11040",
+    "colinas_do_sul_22368_11232",
+    "colinas_do_sul_22368_11488",
+    "colinas_do_sul_22368_12000",
+    "colinas_do_sul_22368_12096",
+    "colinas_do_sul_22368_12416",
+    "colinas_do_sul_22368_12960",
+    "colinas_do_sul_22368_13088",
+    "colinas_do_sul_22368_13472",
+    "colinas_do_sul_22368_13568",
+    "colinas_do_sul_22368_13760",
+    "colinas_do_sul_22368_13888",
+    "colinas_do_sul_22400_10400",
+    "colinas_do_sul_22400_10720",
+    "colinas_do_sul_22400_10848",
+    "colinas_do_sul_22400_10944",
+    "colinas_do_sul_22400_11168",
+    "colinas_do_sul_22400_11296",
+    "colinas_do_sul_22400_11392",
+    "colinas_do_sul_22400_11584",
+    "colinas_do_sul_22400_11744",
+    "colinas_do_sul_22400_11872",
+    "colinas_do_sul_22400_12192",
+    "colinas_do_sul_22400_12352",
+    "colinas_do_sul_22400_12576",
+    "colinas_do_sul_22400_12736",
+    "colinas_do_sul_22400_12864",
+    "colinas_do_sul_22400_13184",
+    "colinas_do_sul_22400_13280",
+    "colinas_do_sul_22400_13632",
+    "colinas_do_sul_22400_14112",
+    "colinas_do_sul_22432_10464",
+    "colinas_do_sul_22432_10560",
+    "colinas_do_sul_22432_10656",
+    "colinas_do_sul_22432_10784",
+    "colinas_do_sul_22432_11456",
+    "colinas_do_sul_22432_11680",
+    "colinas_do_sul_22432_11808",
+    "colinas_do_sul_22432_11936",
+    "colinas_do_sul_22432_12480",
+    "colinas_do_sul_22432_12640",
+    "colinas_do_sul_22432_12800",
+    "colinas_do_sul_22432_13024",
+    "colinas_do_sul_22432_13120",
+    "colinas_do_sul_22432_13408",
+    "colinas_do_sul_22432_13824",
+    "colinas_do_sul_22432_13920",
+    "colinas_do_sul_22464_10912",
+    "colinas_do_sul_22464_11072",
+    "colinas_do_sul_22464_11200",
+    "colinas_do_sul_22464_11328",
+    "colinas_do_sul_22464_11520",
+    "colinas_do_sul_22464_12064",
+    "colinas_do_sul_22464_12160",
+    "colinas_do_sul_22464_12320",
+    "colinas_do_sul_22464_12416",
+    "colinas_do_sul_22464_12704",
+    "colinas_do_sul_22464_12928",
+    "colinas_do_sul_22464_13248",
+    "colinas_do_sul_22464_13472",
+    "colinas_do_sul_22464_13760",
+    "colinas_do_sul_22464_13984",
+    "colinas_do_sul_22496_10400",
+    "colinas_do_sul_22496_10528",
+    "colinas_do_sul_22496_10624",
+    "colinas_do_sul_22496_10752",
+    "colinas_do_sul_22496_10848",
+    "colinas_do_sul_22496_11008",
+    "colinas_do_sul_22496_11264",
+    "colinas_do_sul_22496_11424",
+    "colinas_do_sul_22496_11584",
+    "colinas_do_sul_22496_11840",
+    "colinas_do_sul_22496_12256",
+    "colinas_do_sul_22496_12512",
+    "colinas_do_sul_22496_12768",
+    "colinas_do_sul_22496_12992",
+    "colinas_do_sul_22496_13088",
+    "colinas_do_sul_22496_13344",
+    "colinas_do_sul_22496_13536",
+    "colinas_do_sul_22496_13696",
+    "colinas_do_sul_22496_13856",
+    "colinas_do_sul_22496_14048",
+    "colinas_do_sul_22528_10688",
+    "colinas_do_sul_22528_10944",
+    "colinas_do_sul_22528_11168",
+    "colinas_do_sul_22528_11488",
+    "colinas_do_sul_22528_11648",
+    "colinas_do_sul_22528_11776",
+    "colinas_do_sul_22528_11904",
+    "colinas_do_sul_22528_12032",
+    "colinas_do_sul_22528_12192",
+    "colinas_do_sul_22528_12384",
+    "colinas_do_sul_22528_12608",
+    "colinas_do_sul_22528_12864",
+    "colinas_do_sul_22528_13280",
+    "colinas_do_sul_22528_13408",
+    "colinas_do_sul_22528_13600",
+    "colinas_do_sul_22528_13792",
+    "colinas_do_sul_22528_14112",
+    "colinas_do_sul_22560_10432",
+    "colinas_do_sul_22560_10592",
+    "colinas_do_sul_22560_10816",
+    "colinas_do_sul_22560_11296",
+    "colinas_do_sul_22560_11392",
+    "colinas_do_sul_22560_11552",
+    "colinas_do_sul_22560_11712",
+    "colinas_do_sul_22560_11968",
+    "colinas_do_sul_22560_12128",
+    "colinas_do_sul_22560_12320",
+    "colinas_do_sul_22560_12736",
+    "colinas_do_sul_22560_12928",
+    "colinas_do_sul_22560_13024",
+    "colinas_do_sul_22560_13184",
+    "colinas_do_sul_22560_13504",
+    "colinas_do_sul_22560_13664",
+    "colinas_do_sul_22560_13920",
+    "colinas_do_sul_22560_14016",
+    "colinas_do_sul_22592_10496",
+    "colinas_do_sul_22592_10656",
+    "colinas_do_sul_22592_10880",
+    "colinas_do_sul_22592_11008",
+    "colinas_do_sul_22592_11104",
+    "colinas_do_sul_22592_11232",
+    "colinas_do_sul_22592_11456",
+    "colinas_do_sul_22592_11840",
+    "colinas_do_sul_22592_12064",
+    "colinas_do_sul_22592_12256",
+    "colinas_do_sul_22592_12512",
+    "colinas_do_sul_22592_12800",
+    "colinas_do_sul_22592_13120",
+    "colinas_do_sul_22592_13344",
+    "colinas_do_sul_22592_13440",
+    "colinas_do_sul_22592_13728",
+    "colinas_do_sul_22624_10400",
+    "colinas_do_sul_22624_10720",
+    "colinas_do_sul_22624_10944",
+    "colinas_do_sul_22624_11168",
+    "colinas_do_sul_22624_11520",
+    "colinas_do_sul_22624_11616",
+    "colinas_do_sul_22624_11776",
+    "colinas_do_sul_22624_11936",
+    "colinas_do_sul_22624_12192",
+    "colinas_do_sul_22624_12448",
+    "colinas_do_sul_22624_12608",
+    "colinas_do_sul_22624_12960",
+    "colinas_do_sul_22624_13216",
+    "colinas_do_sul_22624_13568",
+    "colinas_do_sul_22624_13824",
+    "colinas_do_sul_22624_13952",
+    "colinas_do_sul_22624_14112",
+    "colinas_do_sul_22656_10560",
+    "colinas_do_sul_22656_10784",
+    "colinas_do_sul_22656_11360",
+    "colinas_do_sul_22656_11680",
+    "colinas_do_sul_22656_11872",
+    "colinas_do_sul_22656_12032",
+    "colinas_do_sul_22656_12128",
+    "colinas_do_sul_22656_12352",
+    "colinas_do_sul_22656_12544",
+    "colinas_do_sul_22656_12672",
+    "colinas_do_sul_22656_12832",
+    "colinas_do_sul_22656_13024",
+    "colinas_do_sul_22656_13152",
+    "colinas_do_sul_22656_13280",
+    "colinas_do_sul_22656_13376",
+    "colinas_do_sul_22656_13472",
+    "colinas_do_sul_22656_13664",
+    "colinas_do_sul_22656_13760",
+    "colinas_do_sul_22656_13888",
+    "colinas_do_sul_22688_10464",
+    "colinas_do_sul_22688_10624",
+    "colinas_do_sul_22688_10848",
+    "colinas_do_sul_22688_11040",
+    "colinas_do_sul_22688_11200",
+    "colinas_do_sul_22688_11296",
+    "colinas_do_sul_22688_11584",
+    "colinas_do_sul_22688_11744",
+    "colinas_do_sul_22688_14016",
+    "colinas_do_sul_22720_10400",
+    "colinas_do_sul_22720_10528",
+    "colinas_do_sul_22720_10720",
+    "colinas_do_sul_22720_10912",
+    "colinas_do_sul_22720_11104",
+    "colinas_do_sul_22720_11424",
+    "colinas_do_sul_22720_11520",
+    "colinas_do_sul_22720_11648",
+    "colinas_do_sul_22720_11808",
+    "colinas_do_sul_22720_11904",
+    "colinas_do_sul_22720_13952",
+    "colinas_do_sul_22720_14112",
+    "colinas_do_sul_22752_14048",
+    "colinas_do_sul_22816_13952",
+    "colinas_do_sul_22816_14112",
+    "colinas_do_sul_22848_14048",
+    "colinas_do_sul_22880_13984",
+    "colinas_do_sul_22912_14080",
+    "colinas_do_sul_22944_13952",
+    "colinas_do_sul_22944_18368",
+    "colinas_do_sul_22944_18464",
+    "colinas_do_sul_22944_18560",
+    "colinas_do_sul_22944_18720",
+    "colinas_do_sul_22944_18816",
+    "colinas_do_sul_22944_18944",
+    "colinas_do_sul_22944_19168",
+    "colinas_do_sul_22944_19392",
+    "colinas_do_sul_22944_19648",
+    "colinas_do_sul_22944_19808",
+    "colinas_do_sul_22944_19936",
+    "colinas_do_sul_22944_20064",
+    "colinas_do_sul_22976_14112",
+    "colinas_do_sul_22976_18656",
+    "colinas_do_sul_22976_19072",
+    "colinas_do_sul_22976_19232",
+    "colinas_do_sul_22976_19328",
+    "colinas_do_sul_22976_19520",
+    "colinas_do_sul_22976_19712",
+    "colinas_do_sul_22976_20000",
+    "colinas_do_sul_23008_14048",
+    "colinas_do_sul_23008_18592",
+    "colinas_do_sul_23008_18752",
+    "colinas_do_sul_23008_18912",
+    "colinas_do_sul_23008_19008",
+    "colinas_do_sul_23008_19136",
+    "colinas_do_sul_23008_19776",
+    "colinas_do_sul_23008_19904",
+    "colinas_do_sul_23008_20096",
+    "colinas_do_sul_23040_13984",
+    "colinas_do_sul_23040_18400",
+    "colinas_do_sul_23040_18496",
+    "colinas_do_sul_23040_18816",
+    "colinas_do_sul_23040_19360",
+    "colinas_do_sul_23040_19456",
+    "colinas_do_sul_23040_19552",
+    "colinas_do_sul_23040_19648",
+    "colinas_do_sul_23072_14080",
+    "colinas_do_sul_23072_18560",
+    "colinas_do_sul_23072_18656",
+    "colinas_do_sul_23072_18880",
+    "colinas_do_sul_23072_19040",
+    "colinas_do_sul_23072_19232",
+    "colinas_do_sul_23072_19744",
+    "colinas_do_sul_23072_19872",
+    "colinas_do_sul_23072_19968",
+    "colinas_do_sul_23072_20064",
+    "colinas_do_sul_23104_14016",
+    "colinas_do_sul_23104_18464",
+    "colinas_do_sul_23104_18784",
+    "colinas_do_sul_23104_19136",
+    "colinas_do_sul_23104_19296",
+    "colinas_do_sul_23104_19520",
+    "colinas_do_sul_23104_19616",
+    "colinas_do_sul_23104_20128",
+    "colinas_do_sul_23136_14112",
+    "colinas_do_sul_23136_18368",
+    "colinas_do_sul_23136_18688",
+    "colinas_do_sul_23136_18976",
+    "colinas_do_sul_23136_19360",
+    "colinas_do_sul_23136_19456",
+    "colinas_do_sul_23136_19808",
+    "colinas_do_sul_23168_13952",
+    "colinas_do_sul_23168_14048",
+    "colinas_do_sul_23168_18432",
+    "colinas_do_sul_23168_18560",
+    "colinas_do_sul_23168_18816",
+    "colinas_do_sul_23168_18912",
+    "colinas_do_sul_23168_19040",
+    "colinas_do_sul_23168_19168",
+    "colinas_do_sul_23168_19264",
+    "colinas_do_sul_23168_19552",
+    "colinas_do_sul_23168_19712",
+    "colinas_do_sul_23168_19904",
+    "colinas_do_sul_23168_20000",
+    "colinas_do_sul_23168_20096"
+  ],
+  "margem_interior_px": 15,
+  "modelos": {
+    "unetpp_spot5_colinas_v28": {
+      "dataset_entrada": "spot5_colinas_v28",
+      "epoca": 17,
+      "bandas": [
+        "PAN",
+        "GLCM_Entropia",
+        "Rugosidade_STD_Gradiente",
+        "NDVI_median",
+        "NDVI_min",
+        "NDVI_max",
+        "NDVI_stdDev"
+      ],
+      "inteiro": {
+        "rotulo": "unetpp_spot5_colinas_v28 | inteiro",
+        "oa": 0.941011648121825,
+        "miou": 0.731733343127129,
+        "miou_presentes": 0.731733343127129,
+        "fwiou": 0.906340407907935,
+        "acuracia": [
+          0.9559415381237516,
+          0.5124025682734975,
+          0.9892509889786195
+        ],
+        "precisao": [
+          0.9704585463653503,
+          0.4180563821815472,
+          0.9774845480849045
+        ],
+        "f1": [
+          0.9631453434491181,
+          0.46044624280993757,
+          0.983332570832657
+        ],
+        "iou": [
+          0.9289106601045133,
+          0.29907772993281334,
+          0.9672116393440602
+        ],
+        "matriz_confusao": [
+          [
+            19992959,
+            831313,
+            90144
+          ],
+          [
+            572619,
+            601969,
+            209
+          ],
+          [
+            35981,
+            6641,
+            3922580
+          ]
+        ],
+        "n_pixels": 26054415
+      },
+      "interior": {
+        "rotulo": "unetpp_spot5_colinas_v28 | interior",
+        "oa": 0.9419638588915996,
+        "miou": 0.7332588784519275,
+        "miou_presentes": 0.7332588784519275,
+        "fwiou": 0.9078591533666186,
+        "acuracia": [
+          0.9566783786411894,
+          0.5157419180424613,
+          0.9894713767908602
+        ],
+        "precisao": [
+          0.9710351467688048,
+          0.4200182218157019,
+          0.9785015820073205
+        ],
+        "f1": [
+          0.9638033012366946,
+          0.462984036410972,
+          0.9839559057072479
+        ],
+        "iou": [
+          0.9301354678961901,
+          0.3012226596071751,
+          0.9684185078524173
+        ],
+        "matriz_confusao": [
+          [
+            15662593,
+            642174,
+            67081
+          ],
+          [
+            440496,
+            469304,
+            159
+          ],
+          [
+            26701,
+            5864,
+            3060432
+          ]
+        ],
+        "n_pixels": 20374804
+      }
+    },
+    "unetpp_spot5_colinas_v30": {
+      "dataset_entrada": "spot5_colinas_v30",
+      "epoca": 19,
+      "bandas": [
+        "PAN_NDVI_median",
+        "PAN_NDVI_min",
+        "PAN_NDVI_max",
+        "PAN_NDVI_stdDev",
+        "GLCM_Entropia",
+        "Rugosidade_STD_Gradiente"
+      ],
+      "inteiro": {
+        "rotulo": "unetpp_spot5_colinas_v30 | inteiro",
+        "oa": 0.932068365380685,
+        "miou": 0.6948872406988503,
+        "miou_presentes": 0.6948872406988503,
+        "fwiou": 0.8925717278337704,
+        "acuracia": [
+          0.9533750308877857,
+          0.36018818570357264,
+          0.989121361282477
+        ],
+        "precisao": [
+          0.9620240595731451,
+          0.33272917847782857,
+          0.9669120474917905
+        ],
+        "f1": [
+          0.957680017786401,
+          0.3459146077776588,
+          0.9778906192147536
+        ],
+        "iou": [
+          0.9187965635586816,
+          0.20912741833292314,
+          0.9567377402049463
+        ],
+        "matriz_confusao": [
+          [
+            19939282,
+            841183,
+            133951
+          ],
+          [
+            751386,
+            423148,
+            263
+          ],
+          [
+            35718,
+            7418,
+            3922066
+          ]
+        ],
+        "n_pixels": 26054415
+      },
+      "interior": {
+        "rotulo": "unetpp_spot5_colinas_v30 | interior",
+        "oa": 0.932780408586998,
+        "miou": 0.6941141608258222,
+        "miou_presentes": 0.6941141608258222,
+        "fwiou": 0.8935746349962013,
+        "acuracia": [
+          0.9543928089241972,
+          0.35166529480998593,
+          0.9893456088059575
+        ],
+        "precisao": [
+          0.9620518042965217,
+          0.32978676260683254,
+          0.9674596668254838
+        ],
+        "f1": [
+          0.9582070021737719,
+          0.340374815320648,
+          0.9782802458581923
+        ],
+        "iou": [
+          0.9197671746432697,
+          0.20509137753679615,
+          0.957483930297401
+        ],
+        "matriz_confusao": [
+          [
+            15625174,
+            643963,
+            102711
+          ],
+          [
+            589745,
+            320001,
+            213
+          ],
+          [
+            26591,
+            6363,
+            3060043
+          ]
+        ],
+        "n_pixels": 20374804
+      }
+    },
+    "unetpp_spot5_colinas_v31": {
+      "dataset_entrada": "spot5_colinas_v30",
+      "epoca": 15,
+      "bandas": [
+        "PAN_NDVI_median",
+        "PAN_NDVI_min",
+        "PAN_NDVI_max",
+        "PAN_NDVI_stdDev",
+        "GLCM_Entropia",
+        "Rugosidade_STD_Gradiente"
+      ],
+      "inteiro": {
+        "rotulo": "unetpp_spot5_colinas_v31 | inteiro",
+        "oa": 0.9205028015405451,
+        "miou": 0.689079573843978,
+        "miou_presentes": 0.689079573843978,
+        "fwiou": 0.8813705525926796,
+        "acuracia": [
+          0.9354694866928152,
+          0.41415921218729707,
+          0.9915789914359975
+        ],
+        "precisao": [
+          0.96477929921732,
+          0.2839625058580949,
+          0.9679652598983637
+        ],
+        "f1": [
+          0.9498983527869087,
+          0.3369202953496215,
+          0.9796298455638475
+        ],
+        "iou": [
+          0.9045775285734325,
+          0.20258818287993638,
+          0.9600730100785652
+        ],
+        "matriz_confusao": [
+          [
+            19564798,
+            1219761,
+            129857
+          ],
+          [
+            687978,
+            486553,
+            266
+          ],
+          [
+            26264,
+            7127,
+            3931811
+          ]
+        ],
+        "n_pixels": 26054415
+      },
+      "interior": {
+        "rotulo": "unetpp_spot5_colinas_v31 | interior",
+        "oa": 0.920952810147278,
+        "miou": 0.6883065226042168,
+        "miou_presentes": 0.6883065226042168,
+        "fwiou": 0.8821166209837599,
+        "acuracia": [
+          0.9361263920847542,
+          0.40731615380473185,
+          0.9917478096486999
+        ],
+        "precisao": [
+          0.9648499810317733,
+          0.2802411046901546,
+          0.9683392118170308
+        ],
+        "f1": [
+          0.9502711810831656,
+          0.3320355577374271,
+          0.9799037305990131
+        ],
+        "iou": [
+          0.9052539703194064,
+          0.19906632858853093,
+          0.960599268904713
+        ],
+        "matriz_confusao": [
+          [
+            15326119,
+            945651,
+            100078
+          ],
+          [
+            539102,
+            370641,
+            216
+          ],
+          [
+            19237,
+            6287,
+            3067473
+          ]
+        ],
+        "n_pixels": 20374804
+      }
+    },
+    "unetpp_spot5_colinas_v32": {
+      "dataset_entrada": "spot5_colinas_v28",
+      "epoca": 19,
+      "bandas": [
+        "PAN",
+        "GLCM_Entropia",
+        "Rugosidade_STD_Gradiente",
+        "NDVI_median",
+        "NDVI_min",
+        "NDVI_max",
+        "NDVI_stdDev"
+      ],
+      "inteiro": {
+        "rotulo": "unetpp_spot5_colinas_v32 | inteiro",
+        "oa": 0.9453980832039407,
+        "miou": 0.7370885048320184,
+        "miou_presentes": 0.7370885048320184,
+        "fwiou": 0.9111635729958937,
+        "acuracia": [
+          0.9622040605867264,
+          0.49560136772565816,
+          0.9900194239789045
+        ],
+        "precisao": [
+          0.9699182213289667,
+          0.45232962212832206,
+          0.9767289508720362
+        ],
+        "f1": [
+          0.9660457412400041,
+          0.4729778470986767,
+          0.983329281661809
+        ],
+        "iou": [
+          0.9343215457118641,
+          0.3097386938362515,
+          0.9672052749479394
+        ],
+        "matriz_confusao": [
+          [
+            20123936,
+            697212,
+            93268
+          ],
+          [
+            592304,
+            582231,
+            262
+          ],
+          [
+            31835,
+            7740,
+            3925627
+          ]
+        ],
+        "n_pixels": 26054415
+      },
+      "interior": {
+        "rotulo": "unetpp_spot5_colinas_v32 | interior",
+        "oa": 0.9468782619945694,
+        "miou": 0.7390983829976254,
+        "miou_presentes": 0.7390983829976254,
+        "fwiou": 0.9132533927613984,
+        "acuracia": [
+          0.9637674989408649,
+          0.4944783226497018,
+          0.9905761305297095
+        ],
+        "precisao": [
+          0.9703392793306819,
+          0.4592310071126688,
+          0.9776049158337683
+        ],
+        "f1": [
+          0.9670422242151038,
+          0.47620332740665483,
+          0.9840477800583359
+        ],
+        "iou": [
+          0.936187564375798,
+          0.3125110692072885,
+          0.9685965154097896
+        ],
+        "matriz_confusao": [
+          [
+            15778655,
+            523219,
+            69974
+          ],
+          [
+            459791,
+            449955,
+            213
+          ],
+          [
+            22521,
+            6627,
+            3063849
+          ]
+        ],
+        "n_pixels": 20374804
+      }
+    },
+    "unetpp_spot5_colinas_v33": {
+      "dataset_entrada": "/mnt/d/Projects/projeto-go/Models/.cache/comparacoes/spot5_colinas_v33_teste_v28",
+      "epoca": 26,
+      "bandas": [
+        "PAN",
+        "GLCM_Entropia",
+        "Rugosidade_STD_Gradiente",
+        "NDVI_median",
+        "NDVI_min",
+        "NDVI_max",
+        "NDVI_stdDev"
+      ],
+      "inteiro": {
+        "rotulo": "unetpp_spot5_colinas_v33 | inteiro",
+        "oa": 0.9420539282881615,
+        "miou": 0.7223740046997337,
+        "miou_presentes": 0.7223740046997337,
+        "fwiou": 0.9056336556675446,
+        "acuracia": [
+          0.9610222919922794,
+          0.43843830040424003,
+          0.991215075549745
+        ],
+        "precisao": [
+          0.9668507410260503,
+          0.42363763024935003,
+          0.9704046875293193
+        ],
+        "f1": [
+          0.9639277060694841,
+          0.430910911647853,
+          0.9806994951492357
+        ],
+        "iou": [
+          0.9303672260288525,
+          0.2746248857675726,
+          0.9621299023027757
+        ],
+        "matriz_confusao": [
+          [
+            20099220,
+            695600,
+            119596
+          ],
+          [
+            659449,
+            515076,
+            272
+          ],
+          [
+            29669,
+            5165,
+            3930368
+          ]
+        ],
+        "n_pixels": 26054415
+      },
+      "interior": {
+        "rotulo": "unetpp_spot5_colinas_v33 | interior",
+        "oa": 0.9432481411845729,
+        "miou": 0.7226628362234612,
+        "miou_presentes": 0.7226628362234612,
+        "fwiou": 0.90724405850994,
+        "acuracia": [
+          0.9626028167376096,
+          0.43039411665800326,
+          0.9916815308905893
+        ],
+        "precisao": [
+          0.9669145206757633,
+          0.42670971087886894,
+          0.9712242562566772
+        ],
+        "f1": [
+          0.964753851234853,
+          0.4285439947477124,
+          0.9813462913902306
+        ],
+        "iou": [
+          0.9319076940161739,
+          0.27270505398521305,
+          0.9633757606689961
+        ],
+        "matriz_confusao": [
+          [
+            15759587,
+            521602,
+            90659
+          ],
+          [
+            518099,
+            391641,
+            219
+          ],
+          [
+            21156,
+            4573,
+            3067268
+          ]
+        ],
+        "n_pixels": 20374804
+      }
+    }
+  }
+}

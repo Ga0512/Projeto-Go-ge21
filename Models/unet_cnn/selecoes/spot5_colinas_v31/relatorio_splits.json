@@ -1,0 +1,50 @@
+{
+  "dataset": "spot5_colinas_v30",
+  "min_fracao": 0.01,
+  "alvo_misto": 0.9,
+  "selecao_validacao_teste": "rotulos + cobertura espacial + hash; sem previsoes de modelo",
+  "splits": {
+    "treino": {
+      "original": 2656,
+      "selecionado": 1635,
+      "mistos": 1472,
+      "proporcao_mista": 0.9003058103975535,
+      "classes": {
+        "veg": 0.6221175091853774,
+        "nao_veg": 0.18222624085685876,
+        "agua": 0.1956562499577638
+      },
+      "blocos_originais": 108,
+      "blocos_preservados": 108,
+      "split": "treino"
+    },
+    "validacao": {
+      "original": 470,
+      "selecionado": 310,
+      "mistos": 279,
+      "proporcao_mista": 0.9,
+      "classes": {
+        "veg": 0.7393254997415547,
+        "nao_veg": 0.15973403043653053,
+        "agua": 0.10094046982191474
+      },
+      "blocos_originais": 30,
+      "blocos_preservados": 30,
+      "split": "validacao"
+    },
+    "teste": {
+      "original": 399,
+      "selecionado": 247,
+      "mistos": 223,
+      "proporcao_mista": 0.902834008097166,
+      "classes": {
+        "veg": 0.6818528192646125,
+        "nao_veg": 0.07235934361096875,
+        "agua": 0.24578783712441876
+      },
+      "blocos_originais": 27,
+      "blocos_preservados": 27,
+      "split": "teste"
+    }
+  }
+}
