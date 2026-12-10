@@ -1,0 +1,279 @@
+<title>Peso de Borda</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: coluna unica de etapas; cada etapa = grade + explicacao ao lado */
+:root{
+  --fundo:#f4f2ed; --papel:#fffefb; --tinta:#1d2420; --tinta2:#5d6b63;
+  --linha:#ddd8cd; --mata:#1c8c4a; --pasto:#e3d593; --faixa:#d7442f; --peso:#2b6cb0;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --fundo:#14181a; --papel:#1c2124; --tinta:#e8eceb; --tinta2:#9aa8a2;
+  --linha:#2f373b; --mata:#2fae63; --pasto:#bfae6a; --faixa:#ff6a52; --peso:#6fa8dc;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --fundo:#14181a; --papel:#1c2124; --tinta:#e8eceb; --tinta2:#9aa8a2;
+  --linha:#2f373b; --mata:#2fae63; --pasto:#bfae6a; --faixa:#ff6a52; --peso:#6fa8dc;
+  color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{background:var(--fundo);color:var(--tinta);font-family:var(--sans);line-height:1.55;margin:0}
+.env{max-width:1080px;margin:0 auto;padding-block:40px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(1.7rem,4.5vw,2.5rem);line-height:1.12;margin:0 0 10px;text-wrap:balance;letter-spacing:-.02em}
+.sub{color:var(--tinta2);max-width:62ch;margin:0 0 30px;font-size:1.03rem}
+h2{font-size:1.18rem;margin:0 0 6px;letter-spacing:-.01em}
+p{margin:0 0 12px;max-width:64ch}
+.etapa{background:var(--papel);border:1px solid var(--linha);border-radius:10px;
+  padding:20px;margin-bottom:18px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,320px)}
+@media(max-width:860px){.etapa{grid-template-columns:1fr}}
+.num{font-family:var(--mono);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--tinta2);margin:0 0 10px}
+.grade{display:grid;gap:1px;background:var(--linha);border:1px solid var(--linha);
+  border-radius:4px;overflow:hidden;width:100%;aspect-ratio:36/20}
+.c{background:var(--papel);position:relative}
+.c.mata{background:var(--mata)}
+.c.pasto{background:var(--pasto)}
+.c.marca{box-shadow:inset 0 0 0 2px var(--faixa)}
+.c.banda{background:color-mix(in srgb,var(--faixa) 26%,transparent)}
+.c.banda.mata{background:color-mix(in srgb,var(--faixa) 34%,var(--mata))}
+.c.banda.pasto{background:color-mix(in srgb,var(--faixa) 34%,var(--pasto))}
+.c.w{display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:clamp(5px,1.1vw,10px);font-weight:600;color:#0d1210}
+.c.w.alto{background:var(--peso);color:#fff}
+.c.w.baixo{background:color-mix(in srgb,var(--peso) 12%,var(--papel));color:var(--tinta2)}
+.leg{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:.82rem;color:var(--tinta2)}
+.leg span{display:flex;align-items:center;gap:6px}
+.sw{width:13px;height:13px;border-radius:3px;border:1px solid var(--linha);flex:none}
+code,.k{font-family:var(--mono);font-size:.88em;background:color-mix(in srgb,var(--tinta) 7%,transparent);
+  padding:1px 5px;border-radius:4px}
+.ctrl{background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:16px 20px;
+  margin-bottom:22px;display:flex;flex-wrap:wrap;gap:22px;align-items:center}
+.ctrl label{font-size:.85rem;color:var(--tinta2);display:flex;align-items:center;gap:10px}
+input[type=range]{accent-color:var(--peso);width:130px}
+.val{font-family:var(--mono);font-weight:600;color:var(--tinta);min-width:2.4em;
+  font-variant-numeric:tabular-nums}
+.conta{font-family:var(--mono);font-size:.84rem;background:color-mix(in srgb,var(--tinta) 5%,transparent);
+  border-left:3px solid var(--peso);padding:11px 13px;border-radius:0 6px 6px 0;margin:12px 0 0;
+  overflow-x:auto;white-space:pre;color:var(--tinta)}
+.destaque{background:color-mix(in srgb,var(--peso) 10%,transparent);border:1px solid color-mix(in srgb,var(--peso) 32%,transparent);
+  border-radius:8px;padding:14px 16px;margin-top:14px}
+.destaque b{font-variant-numeric:tabular-nums}
+.fim{background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:22px}
+.fim ul{margin:8px 0 0;padding-left:20px;color:var(--tinta2)}
+.fim li{margin-bottom:7px}
+.fim li b{color:var(--tinta)}
+.tira{display:grid;gap:2px;margin:10px 0 4px;font-family:var(--mono);font-size:.74rem}
+.tira .lin{display:grid;grid-template-columns:72px repeat(8,1fr);gap:2px;align-items:center}
+.tira .rot{color:var(--tinta2);font-size:.7rem;text-align:right;padding-right:6px}
+.tira .cel{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:3px;
+  border:1px solid var(--linha);font-weight:600}
+</style>
+
+<div class="env">
+  <h1>Como o peso de borda funciona</h1>
+  <p class="sub">O modelo errava quase só nas fronteiras entre classes, mas elas são tão poucas que sumiam na conta do erro. A correção não mexe na imagem nem na rede — muda só quanto cada pixel vale quando o erro é calculado. Cada passo abaixo é uma operação sobre a imagem do rótulo.</p>
+
+  <div class="ctrl">
+    <label>raio da faixa <input type="range" id="raio" min="0" max="4" step="1" value="2"><span class="val" id="vRaio">2</span></label>
+    <label>peso na faixa <input type="range" id="alfa" min="1" max="9" step="1" value="5"><span class="val" id="vAlfa">5×</span></label>
+    <span style="font-size:.82rem;color:var(--tinta2)">no treino real: raio 24 px (11,7 m), peso 5×</span>
+  </div>
+
+  <section class="etapa">
+    <div>
+      <p class="num">Passo 1 — o rótulo</p>
+      <div class="grade" id="g1"></div>
+      <div class="leg">
+        <span><i class="sw" style="background:var(--mata)"></i>vegetação</span>
+        <span><i class="sw" style="background:var(--pasto)"></i>não vegetação</span>
+      </div>
+    </div>
+    <div>
+      <h2>Uma imagem de números</h2>
+      <p>O rótulo desenhado à mão vira uma imagem do mesmo tamanho do patch, onde cada pixel guarda o número da sua classe. Aqui, <span class="k">0</span> é mata e <span class="k">1</span> é pasto.</p>
+      <p>No treino real são 512×512 pixels. Esta grade tem 36×20 para caber na tela.</p>
+    </div>
+  </section>
+
+  <section class="etapa">
+    <div>
+      <p class="num">Passo 2 — achar a fronteira</p>
+      <div class="grade" id="g2"></div>
+      <div class="leg">
+        <span><i class="sw" style="box-shadow:inset 0 0 0 2px var(--faixa);background:var(--papel)"></i>pixel de fronteira</span>
+        <span id="n2"></span>
+      </div>
+    </div>
+    <div>
+      <h2>Comparar com o vizinho</h2>
+      <p>Comparo a imagem inteira com ela mesma deslocada um pixel — uma vez para a direita, uma vez para baixo. Onde os dois valores diferem, marco os dois pixels.</p>
+      <div class="tira" id="tira"></div>
+      <p style="font-size:.86rem;color:var(--tinta2)">Não há laço nem lista de coordenadas: é uma comparação entre duas matrizes, feita de uma vez só.</p>
+    </div>
+  </section>
+
+  <section class="etapa">
+    <div>
+      <p class="num">Passo 3 — engordar a linha</p>
+      <div class="grade" id="g3"></div>
+      <div class="leg">
+        <span><i class="sw" style="background:color-mix(in srgb,var(--faixa) 30%,transparent)"></i>dentro da faixa</span>
+        <span id="n3"></span>
+      </div>
+    </div>
+    <div>
+      <h2>De linha para faixa</h2>
+      <p>A fronteira tem 1 pixel de espessura. Eu quero a zona de transição inteira, então espalho a marcação: todo pixel que tenha alguma fronteira a até <span class="k" id="kRaio">2</span> de distância também entra.</p>
+      <p>Isso é um <code>max_pool</code> — a operação que percorre a imagem pegando o maior valor da janela. Como a marcação é 0 ou 1, o maior valor é 1 sempre que houver fronteira por perto.</p>
+      <p style="font-size:.86rem;color:var(--tinta2)">É uma operação de GPU. Custa milissegundos sobre o lote inteiro, e foi por isso que o treino não ficou mais lento.</p>
+    </div>
+  </section>
+
+  <section class="etapa">
+    <div>
+      <p class="num">Passo 4 — virar peso</p>
+      <div class="grade" id="g4"></div>
+      <div class="leg">
+        <span><i class="sw" style="background:var(--peso)"></i>peso <span id="legA">5</span></span>
+        <span><i class="sw" style="background:color-mix(in srgb,var(--peso) 12%,var(--papel))"></i>peso 1</span>
+      </div>
+    </div>
+    <div>
+      <h2>Um número por pixel</h2>
+      <p>A faixa vira uma imagem de pesos, com a mesma forma do patch:</p>
+      <div class="conta" id="formula"></div>
+      <p style="margin-top:12px">O modelo já calculava um erro para cada pixel. Antes eu somava tudo e dividia pelo número de pixels. Agora multiplico cada erro pelo seu peso antes de somar:</p>
+      <div class="conta">antes:  (e₁ + e₂ + … + eₙ) / N
+agora:  (w₁·e₁ + … + wₙ·eₙ) / (w₁ + … + wₙ)</div>
+    </div>
+  </section>
+
+  <section class="etapa" style="grid-template-columns:1fr">
+    <div>
+      <p class="num">O efeito</p>
+      <h2>Por que isso muda o treino</h2>
+      <div class="destaque" id="efeito"></div>
+      <p style="margin-top:14px">É a diferença entre uma prova onde toda questão vale 1 ponto — e o aluno pode errar todas as difíceis e ainda tirar 96 — e uma onde as difíceis valem 5.</p>
+    </div>
+  </section>
+
+  <section class="fim">
+    <h2>Três coisas que costumam confundir</h2>
+    <ul>
+      <li><b>Não é uma quarta classe.</b> O modelo continua prevendo três: vegetação, não vegetação e água. "Borda" não é um tipo de cobertura do solo — um pixel na beira da mata <i>é</i> mata ou <i>é</i> pasto.</li>
+      <li><b>A fronteira é medida no rótulo, nunca na predição.</b> Se viesse da predição, o alvo se moveria conforme o modelo aprende.</li>
+      <li><b>Na inferência o peso não existe.</b> Ele é calculado a partir do rótulo, e rótulo só há no treino. Ao gerar o mapa de Jataí, o modelo apenas olha a imagem e responde as três classes.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const L=36, A=20;
+// rotulo: fronteira irregular, como a borda real de um fragmento de mata
+const rot=[];
+for(let y=0;y<A;y++){
+  rot.push([]);
+  for(let x=0;x<L;x++){
+    const corte = 7.5 + 3.6*Math.sin(x/5.1) + 1.9*Math.sin(x/2.05+1.2) + 1.1*Math.cos(x/7.7);
+    rot[y].push(y>corte?0:1);          // 0 = mata (embaixo), 1 = pasto (em cima)
+  }
+}
+function fronteira(){
+  const b=Array.from({length:A},()=>new Array(L).fill(false));
+  for(let y=0;y<A;y++)for(let x=0;x<L;x++){
+    if(x+1<L && rot[y][x]!==rot[y][x+1]){b[y][x]=true;b[y][x+1]=true;}
+    if(y+1<A && rot[y][x]!==rot[y+1][x]){b[y][x]=true;b[y+1][x]=true;}
+  }
+  return b;
+}
+const bor=fronteira();
+function dilatar(r){
+  const d=Array.from({length:A},()=>new Array(L).fill(false));
+  for(let y=0;y<A;y++)for(let x=0;x<L;x++){
+    if(!bor[y][x])continue;
+    for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      const ny=y+dy,nx=x+dx;
+      if(ny>=0&&ny<A&&nx>=0&&nx<L)d[ny][nx]=true;
+    }
+  }
+  return d;
+}
+function montar(el,fn){
+  el.style.gridTemplateColumns=`repeat(${L},1fr)`;
+  const f=document.createDocumentFragment();
+  for(let y=0;y<A;y++)for(let x=0;x<L;x++){
+    const c=document.createElement('div');
+    c.className='c';
+    fn(c,y,x);
+    f.appendChild(c);
+  }
+  el.replaceChildren(f);
+}
+const cls=(y,x)=>rot[y][x]===0?'mata':'pasto';
+
+function tira(){
+  const r=[['rótulo','0','0','0','0','1','1','1','1'],
+           ['compara','','=','=','=','✗','=','=',''],
+           ['fronteira','·','·','·','X','X','·','·','·']];
+  const el=document.getElementById('tira');
+  el.replaceChildren();
+  r.forEach((lin,i)=>{
+    const d=document.createElement('div');d.className='lin';
+    lin.forEach((v,j)=>{
+      const s=document.createElement('div');
+      if(j===0){s.className='rot';s.textContent=v;}
+      else{
+        s.className='cel';s.textContent=v;
+        if(i===0)s.style.background=v==='0'?'var(--mata)':'var(--pasto)';
+        if(i===2&&v==='X'){s.style.background='color-mix(in srgb,var(--faixa) 28%,transparent)';
+          s.style.borderColor='var(--faixa)';s.style.color='var(--faixa)';}
+        if(i===1&&v==='✗')s.style.color='var(--faixa)';
+      }
+      d.appendChild(s);
+    });
+    el.appendChild(d);
+  });
+}
+
+function render(){
+  const r=+document.getElementById('raio').value;
+  const a=+document.getElementById('alfa').value;
+  document.getElementById('vRaio').textContent=r;
+  document.getElementById('vAlfa').textContent=a+'×';
+  document.getElementById('kRaio').textContent=r;
+  document.getElementById('legA').textContent=a;
+
+  const faixa=dilatar(r);
+  const N=L*A;
+  let nb=0,nf=0;
+  for(let y=0;y<A;y++)for(let x=0;x<L;x++){if(bor[y][x])nb++;if(faixa[y][x])nf++;}
+
+  montar(document.getElementById('g1'),(c,y,x)=>c.classList.add(cls(y,x)));
+  montar(document.getElementById('g2'),(c,y,x)=>{c.classList.add(cls(y,x));if(bor[y][x])c.classList.add('marca');});
+  montar(document.getElementById('g3'),(c,y,x)=>{c.classList.add(cls(y,x));if(faixa[y][x])c.classList.add('banda');});
+  montar(document.getElementById('g4'),(c,y,x)=>{
+    c.classList.add('w');
+    if(faixa[y][x]){c.classList.add('alto');c.textContent=a;}
+    else{c.classList.add('baixo');c.textContent='1';}
+  });
+
+  document.getElementById('n2').textContent=`${nb} de ${N} pixels (${(100*nb/N).toFixed(1)}%)`;
+  document.getElementById('n3').textContent=`${nf} de ${N} pixels (${(100*nf/N).toFixed(1)}%)`;
+  document.getElementById('formula').textContent=
+    `peso = 1 + ${a-1} × (está na faixa)\n\n     → ${a}  dentro da faixa\n     → 1  fora`;
+
+  const fr=nf/N, soma=fr*a+(1-fr), share=fr*a/soma;
+  document.getElementById('efeito').innerHTML=
+    `A faixa é <b>${(100*fr).toFixed(1)}%</b> dos pixels, mas passa a valer <b>${(100*share).toFixed(1)}%</b> do erro total — `+
+    `uma concentração de <b>${(share/fr).toFixed(1)}×</b>.<br><br>`+
+    `<span style="color:var(--tinta2)">No treino real do WorldView a faixa é 3,8% dos pixels e passou a valer 16,5% do gradiente. `+
+    `O Boundary IoU no teste foi de 0,394 para 0,573, e a água — que é quase toda borda, porque lago é pequeno — saiu de 0,000 para 0,455.</span>`;
+}
+['raio','alfa'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+tira();render();
+</script>

@@ -134,6 +134,9 @@ def selecionar(yy, xx, cc, escore, teto, alvo):
             "mixed_10pct": int((np.sort(p, axis=1)[:, -2] >= 0.10).sum()),
             "mixed_30pct": int((segunda >= 0.30).sum()),
             "mixed_40pct": int((segunda >= 0.40).sum()),
+            "three_present": int((p.min(1) > 0).sum()),
+            "three_1pct": int((p.min(1) >= 0.01).sum()),
+            "three_5pct": int((p.min(1) >= 0.05).sum()),
             "three_10pct": int((p.min(1) >= 0.10).sum()),
             "pure_90pct": int((p.max(1) >= 0.90).sum()),
             "water_1pct": int((p[:, 2] >= 0.01).sum()),
@@ -239,7 +242,8 @@ def construir(manifest, v3, v2, plano, saida, teto):
     receita = json.loads((v3 / "receita.json").read_text(encoding="utf-8"))
     receita["script"] = "Models/unet_cnn/tools/datasets/recortar_v3_diverso.py"
     receita["gerado_em"] = datetime.now(timezone.utc).isoformat()
-    receita["dataset_base"] = v3.name
+    # O v4 grava todos os pares novamente; nao depende do v3 em tempo de treino.
+    receita.pop("dataset_base", None)
     receita["derivado_de"] = {"dataset": v3.name, "metodo": "mosaico VRT dos patches v3+v2"}
     receita["selecao_crops_diversos"] = {
         "patch": PATCH, "stride": CELL, "min_rotulo": 0.9,
@@ -306,7 +310,8 @@ def main():
             stats = selecionar(yy, xx, cc, escore, teto, ALVOS[split])
             print(f"  teto {teto:.2f}: {stats['n']}/{ALVOS[split]}, "
                   f"mistas {stats.get('mixed_10pct')}, 30/70 {stats.get('mixed_30pct')}, "
-                  f"40/60 {stats.get('mixed_40pct')}, puras {stats.get('pure_90pct')}, "
+                  f"40/60 {stats.get('mixed_40pct')}, três>=1% {stats.get('three_1pct')}, "
+                  f"puras {stats.get('pure_90pct')}, "
                   f"água {stats.get('water_1pct')}, classes {stats.get('fractions')}", flush=True)
             resultados[split]["tetos"][str(teto)] = stats
     if a.saida_json:

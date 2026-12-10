@@ -1,4 +1,10 @@
-# Classificação LULC — Goiás (WorldView-1 e SPOT5)
+# Data: cenas, máscaras e datasets
+
+Este arquivo descreve principalmente a fase inicial do projeto, com entradas PAN e pseudo-rótulos MapBiomas. Para os experimentos posteriores de três classes e sete bandas, consulte o `receita.json` do dataset e o [guia principal](../README.md). Não trate os caminhos e exemplos abaixo como configuração atual de treino.
+
+## Histórico da preparação de dados
+
+### Classificação LULC — Goiás (WorldView-1 e SPOT5)
 
 Classificação de uso e cobertura do solo em imagens pancromáticas de alta
 resolução, usando o MapBiomas (via Google Earth Engine) como pseudo-label.

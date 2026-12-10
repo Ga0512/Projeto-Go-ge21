@@ -54,6 +54,11 @@ Uso:
   # refazer idêntico (mesmas entradas -> mesmos arquivos):
   .venv/bin/python scripts/datasets/gerar_dataset_refinado.py \\
       --receita dados/datasets/spot5_refinado/receita.json --sobrescrever
+
+  # patches de imagem em meia precisao no disco; mascaras continuam Byte:
+  .venv/bin/python scripts/datasets/gerar_dataset_refinado.py \\
+      --receita dados/datasets/spot5_refinado/receita.json \\
+      --saida dados/datasets/spot5_refinado_fp16 --image-dtype float16
 """
 
 import argparse
@@ -89,6 +94,13 @@ PARAMETROS = {
     "patch": 256,          # px
     "stride": 32,          # px entre posições candidatas (grade fina = mais visões)
     "bloco": 512,          # px, unidade do split espacial
+    "split_balanceado": 0,  # 1 = pontua os patches elegiveis apos a zona morta
+    "split_balanceado_versao": 2,  # fixa a formula e os movimentos para --receita
+    "split_balanceado_candidatos": 48,  # mapas finalistas avaliados apos sorteio real
+    "split_balanceado_iteracoes": 6000,  # trocas deterministicas entre blocos
+    "split_balanceado_min_classe": 0.05,  # cada classe rara em validacao e teste
+    "split_balanceado_max_desvio": 0.03,  # diferenca absoluta maxima por classe vs cena
+    "split_balanceado_min_retencao": 0.75,  # candidatas mantidas depois da zona morta
     "min_rotulo": 0.9,     # fração mínima de pixels rotulados na janela
     "min_valido": 1.0,     # fração mínima de PAN válida na janela. 1.0 = só janela 100%
                            # válida (o default histórico). Abaixo de 1 a janela entra e os
@@ -122,8 +134,10 @@ PARAMETROS = {
                            # docstring de sortear()). Com isso ligado, a busca
                            # pelo menor teto é desligada: baixar o teto espalha
                            # as janelas e desfaz o rebalanceamento em silêncio.
+    "ordenar_agua": 0,     # 1 = visita toda candidata com agua antes das demais.
     "sem_repetir_terreno": 1,  # cenas podem cobrir o mesmo chão (Colinas x 013-014): a cena
                            # seguinte não pega patches onde a anterior já rotulou
+    "image_dtype": "float32",  # patches; float16 usa GeoTIFF NBITS=16
     "buffer": 0,           # m, buffer NEGATIVO nas máscaras (erode cada classe): remove a
                            # faixa de transição entre classes (pixels mistos/desalinhados) —
                            # o modelo treina com o interior representativo de cada classe
@@ -479,7 +493,7 @@ def _split_por_regiao(regioes, ys, xs, P, nome):
     return por_split, int((~fica).sum())
 
 
-def candidatos_e_splits(c, par, rng, ocupado=None):
+def candidatos_e_splits(c, par, rng, ocupado=None, indice_cena=0):
     """Janelas candidatas por split (listas de (y, x)), nº de candidatas e
     nº descartadas por cruzar a fronteira entre splits."""
     P, S, B = par["patch"], par["stride"], par["bloco"]
@@ -505,6 +519,11 @@ def candidatos_e_splits(c, par, rng, ocupado=None):
     raro = (fc.sum(0) - fc[dom]) / tot
     c.escores = {(int(a), int(b)): float(raro[i, j])
                  for a, b, i, j in zip(ys, xs, cy, cx)}
+    if par.get("ordenar_agua"):
+        agua = fc[config.N_CLASSES - 1] / tot
+        c.escores = {(int(a), int(b)): float(100.0 + agua[i, j])
+                     if agua[i, j] > 0 else float(raro[i, j])
+                     for a, b, i, j in zip(ys, xs, cy, cx)}
     if not len(ys):
         raise SystemExit("%s: nenhuma janela com >= %.0f%% rotulado"
                          % (c.nome, 100 * par["min_rotulo"]))
@@ -551,22 +570,207 @@ def candidatos_e_splits(c, par, rng, ocupado=None):
             v = cls_b[sp == s].sum(0)
             d += np.abs(v / max(v.sum(), 1e-9) - dist_cena).sum()
         return d
-    inicios = rng.permutation(len(serp))
-    melhor = min(inicios, key=lambda i: desvio(atribuir(int(i))))
-    sp = atribuir(int(melhor))
-    grade = np.full(((c.H - 1) // B + 1, (c.W - 1) // B + 1), -1)
-    grade[blocos[:, 0], blocos[:, 1]] = sp
-    # janela fica só se, dentro dela MAIS a zona morta, só há blocos de um grupo
+    # Esta é a mesma regra de fronteira para o split histórico e o balanceado.
+    # Pontuar antes dela produziria uma composição que não vira patch real.
     zm = int(round(par.get("zona_morta", 0) / par["resolucao"]))
-    ny_b, nx_b = grade.shape
-    ii = [np.pad((grade == gi).astype(np.int32), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
-          for gi in range(len(SPLITS))]
-    y0b = np.clip((ys - zm) // B, 0, ny_b - 1); y1b = np.clip((ys + P - 1 + zm) // B, 0, ny_b - 1)
-    x0b = np.clip((xs - zm) // B, 0, nx_b - 1); x1b = np.clip((xs + P - 1 + zm) // B, 0, nx_b - 1)
-    cnt = np.stack([I[y1b + 1, x1b + 1] - I[y0b, x1b + 1] - I[y1b + 1, x0b] + I[y0b, x0b]
-                    for I in ii])
-    fica = (cnt > 0).sum(0) == 1
-    ref = cnt.argmax(0)
+    ny_b, nx_b = (c.H - 1) // B + 1, (c.W - 1) // B + 1
+    y0b = np.clip((ys - zm) // B, 0, ny_b - 1)
+    y1b = np.clip((ys + P - 1 + zm) // B, 0, ny_b - 1)
+    x0b = np.clip((xs - zm) // B, 0, nx_b - 1)
+    x1b = np.clip((xs + P - 1 + zm) // B, 0, nx_b - 1)
+
+    def filtrar(sp):
+        grade = np.full((ny_b, nx_b), -1)
+        grade[blocos[:, 0], blocos[:, 1]] = sp
+        ii = [np.pad((grade == gi).astype(np.int32), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+              for gi in range(len(SPLITS))]
+        cnt = np.stack([I[y1b + 1, x1b + 1] - I[y0b, x1b + 1]
+                        - I[y1b + 1, x0b] + I[y0b, x0b] for I in ii])
+        return (cnt > 0).sum(0) == 1, cnt.argmax(0)
+
+    if par.get("split_balanceado") or par.get("split_blocos"):
+        c.fracoes_candidata = {(int(y), int(x)): valores.astype(np.float32)
+                              for y, x, valores in zip(ys, xs, fc[:, cy, cx].T)}
+    if par.get("split_balanceado"):
+        if int(par.get("split_balanceado_versao", 2)) not in (1, 2):
+            raise SystemExit("versao de split_balanceado desconhecida")
+        if len(SPLITS) != 3:
+            raise SystemExit("split_balanceado requer treino/validacao/teste")
+        # Frações de classe de cada candidata (não da máscara do bloco inteiro).
+        classes_candidatas = fc[:, cy, cx].T
+        alvo_classes = classes_candidatas.sum(0)
+        alvo_classes /= alvo_classes.sum()
+        escala = np.array([0.05, 0.03, 0.03])
+        alvo_contagens = np.array([
+            len(ys) * (1 - par["frac_validacao"] - par["frac_teste"]),
+            len(ys) * par["frac_validacao"], len(ys) * par["frac_teste"]])
+
+        def desvio_balanceado(sp):
+            fica, ref = filtrar(sp)
+            contagens = np.bincount(ref[fica], minlength=3)
+            if np.any(contagens < alvo_contagens * 0.15):
+                return float("inf")
+            somas = np.stack([
+                np.bincount(ref[fica], weights=classes_candidatas[fica, j],
+                            minlength=3) for j in range(3)], axis=1)
+            totais = somas.sum(1)
+            if np.any(totais <= 0):
+                return float("inf")
+            proporcoes = somas / totais[:, None]
+            diferenca = (proporcoes[1] - proporcoes[2]) / escala
+            ao_alvo = (proporcoes - alvo_classes) / escala
+            return (2.0 * float(diferenca @ diferenca)
+                    + float((ao_alvo[1:] ** 2).sum())
+                    + 0.25 * float((ao_alvo[0] ** 2).sum())
+                    + 2.0 * float((((contagens[1:] - alvo_contagens[1:])
+                                     / alvo_contagens[1:]) ** 2).sum())
+                    + 120.0 * (1 - fica.mean()))
+
+    if par.get("split_blocos"):
+        mapa = par["split_blocos"]
+        if int(mapa.get("bloco_px", -1)) != B:
+            raise SystemExit("split_blocos usa tamanho de bloco diferente")
+        ref = {(int(b["by"]), int(b["bx"])): b["split"]
+               for b in mapa["blocos"]}
+        if set(ref) != {tuple(b) for b in blocos}:
+            raise SystemExit("split_blocos nao cobre exatamente os blocos candidatos")
+        if any(s not in SPLITS for s in ref.values()):
+            raise SystemExit("split_blocos tem nome de split desconhecido")
+        sp = np.array([SPLITS.index(ref[tuple(b)]) for b in blocos], dtype=np.int8)
+    else:
+        inicios = rng.permutation(len(serp))
+    if par.get("split_blocos"):
+        pass  # o mapa foi atribuido acima; a mesma zona morta e aplicada abaixo
+    elif par.get("split_balanceado"):
+        preliminar = sorted(
+            ((desvio_balanceado(atribuir(int(i))), int(i)) for i in inicios),
+            key=lambda par_ordenado: (par_ordenado[0], par_ordenado[1]))
+        if not preliminar or not np.isfinite(preliminar[0][0]):
+            raise SystemExit("nenhum inicio espacial valido para split_balanceado")
+
+        # Uma faixa contigua por split nao basta quando agua e nao vegetacao
+        # ficam em pontos diferentes da cena. Trocas de blocos permitem mais de
+        # uma regiao, mas penalizam novas fronteiras e perdas na zona morta.
+        indice_bloco = {tuple(b): i for i, b in enumerate(blocos)}
+        arestas = []
+        for b, i in indice_bloco.items():
+            for dy, dx in ((0, 1), (1, -1), (1, 0), (1, 1)):
+                j = indice_bloco.get((b[0] + dy, b[1] + dx))
+                if j is not None:
+                    arestas.append((i, j))
+        arestas = np.array(arestas, dtype=np.int32).reshape(-1, 2)
+
+        def escore_mapa(sp):
+            fronteiras = (int(np.count_nonzero(sp[arestas[:, 0]] != sp[arestas[:, 1]]))
+                          if len(arestas) else 0)
+            return desvio_balanceado(sp) + 0.02 * fronteiras
+
+        partida = atribuir(preliminar[0][1])
+        atual = partida.copy()
+        melhor_mapa = atual.copy()
+        valor_atual = escore_mapa(atual)
+        melhor_proxy = valor_atual
+        propostas = [(valor_atual, melhor_mapa.copy())]
+        rg = np.random.default_rng([par["seed"], indice_cena, 5])
+        iteracoes = int(par.get("split_balanceado_iteracoes", 6000))
+        for passo in range(iteracoes):
+            i, j = rg.choice(len(atual), 2, replace=False)
+            if atual[i] == atual[j]:
+                continue
+            proposta = atual.copy()
+            movimento = rg.random() if par["split_balanceado_versao"] == 2 else 1.0
+            if movimento < 0.40:
+                # Troca grupos geograficos, nao blocos soltos: uma faixa de
+                # 320 m deixaria quase nenhum patch no interior de um bloco.
+                raio = 1 if rg.random() < 0.7 else 2
+                if np.max(np.abs(blocos[i] - blocos[j])) <= 2 * raio:
+                    continue
+                regiao_i = np.max(np.abs(blocos - blocos[i]), axis=1) <= raio
+                regiao_j = np.max(np.abs(blocos - blocos[j]), axis=1) <= raio
+                proposta[regiao_i] = atual[j]
+                proposta[regiao_j] = atual[i]
+            elif movimento < 0.70:
+                raio = 1 if rg.random() < 0.8 else 2
+                regiao = np.max(np.abs(blocos - blocos[i]), axis=1) <= raio
+                proposta[regiao] = atual[j]
+            else:
+                proposta[i], proposta[j] = proposta[j], proposta[i]
+            if np.array_equal(proposta, atual):
+                continue
+            novo = escore_mapa(proposta)
+            temperatura = 12.0 * (1 - passo / iteracoes) + 0.02
+            if novo < valor_atual or rg.random() < np.exp(
+                    max(-700.0, (valor_atual - novo) / temperatura)):
+                atual = proposta
+                valor_atual = novo
+                if novo < melhor_proxy:
+                    melhor_proxy = novo
+                    melhor_mapa = atual.copy()
+                    propostas.append((novo, melhor_mapa.copy()))
+                if passo % max(1, iteracoes // 40) == 0:
+                    propostas.append((novo, atual.copy()))
+        propostas.append((melhor_proxy, melhor_mapa))
+        # Mantem tambem alternativas contiguas, inclusive as que nao ficaram
+        # no topo pelo proxy: o sorteio real pode mudar a composicao.
+        for _, inicio in preliminar:
+            mapa = atribuir(inicio)
+            propostas.append((escore_mapa(mapa), mapa))
+        vistos, distintos = set(), []
+        for escore, mapa in sorted(propostas, key=lambda p: p[0]):
+            chave = mapa.tobytes()
+            if chave not in vistos and np.isfinite(escore):
+                vistos.add(chave)
+                distintos.append((escore, mapa))
+        limite = int(par.get("split_balanceado_candidatos", 48))
+        finalistas = []
+        for escore, mapa in distintos:
+            if all(np.count_nonzero(mapa != outro) >= 4 for _, outro in finalistas):
+                finalistas.append((escore, mapa))
+            if len(finalistas) == limite:
+                break
+        print("   split balanceado: %d inicios, %d trocas, %d mapas; "
+              "avaliando %d apos sorteio"
+              % (len(inicios), iteracoes, len(distintos), len(finalistas)), flush=True)
+
+        def desvio_apos_sorteio(sp):
+            fica, ref = filtrar(sp)
+            somas = np.zeros((3, 3), np.float64)
+            n = np.zeros(3, np.int64)
+            for j in range(3):
+                pontos = list(zip(ys[fica & (ref == j)].tolist(),
+                                  xs[fica & (ref == j)].tolist()))
+                esc = c.escores if (par.get("ordenar_raras") or par.get("ordenar_agua")) else None
+                aceitos = sortear(pontos, P, par["max_sobreposicao"],
+                                  np.random.default_rng([par["seed"], indice_cena, 3, j]), esc)
+                n[j] = len(aceitos)
+                if aceitos:
+                    somas[j] = np.array([c.fracoes_candidata[p] for p in aceitos]).sum(0)
+            if np.any(n < max(100, 0.008 * len(ys))) or np.any(somas.sum(1) <= 0):
+                return float("inf")
+            proporcoes = somas / somas.sum(1)[:, None]
+            if np.any(proporcoes[1:, 1:] < par["split_balanceado_min_classe"]):
+                return float("inf")
+            diferenca = (proporcoes[1] - proporcoes[2]) / escala
+            ao_alvo = (proporcoes - alvo_classes) / escala
+            frac_real = n / n.sum()
+            return (2.0 * float(diferenca @ diferenca)
+                    + float((ao_alvo[1:] ** 2).sum())
+                    + 0.25 * float((ao_alvo[0] ** 2).sum())
+                    + 2.0 * float((((frac_real[1:] - [par["frac_validacao"],
+                                                     par["frac_teste"]]) / 0.05) ** 2).sum())
+                    + 120.0 * (1 - fica.mean()))
+
+        pontuados = [(desvio_apos_sorteio(mapa), i, mapa)
+                     for i, (_, mapa) in enumerate(finalistas)]
+        melhor_valor, indice_melhor, sp = min(pontuados, key=lambda p: (p[0], p[1]))
+        if not np.isfinite(melhor_valor):
+            raise SystemExit("nenhum mapa com classes suficientes apos sorteio")
+        print("   split balanceado: mapa %d | escore apos sorteio %.4f"
+              % (indice_melhor, melhor_valor), flush=True)
+    else:
+        melhor = min(inicios, key=lambda i: desvio(atribuir(int(i))))
+        sp = atribuir(int(melhor))
+    fica, ref = filtrar(sp)
     por_split = {s: list(zip(ys[fica & (ref == i)].tolist(), xs[fica & (ref == i)].tolist()))
                  for i, s in enumerate(SPLITS)}
     return por_split, len(ys), int((~fica).sum())
@@ -677,9 +881,11 @@ def repeticao(sel, P, res, S=1):
 
 
 # ---------------------------------------------------------------- saída
-def gravar(path, arr, gt, wkt, dtype, nodata=None, descricoes=None):
+def gravar(path, arr, gt, wkt, dtype, nodata=None, descricoes=None, nbits=None):
     arr = arr if arr.ndim == 3 else arr[None]
     opc = ["COMPRESS=DEFLATE", "TILED=YES", "PREDICTOR=%d" % (3 if dtype == gdal.GDT_Float32 else 2)]
+    if nbits is not None:
+        opc.append("NBITS=%d" % nbits)
     ds = gdal.GetDriverByName("GTiff").Create(path, arr.shape[2], arr.shape[1], arr.shape[0], dtype, opc)
     ds.SetGeoTransform(gt)
     ds.SetProjection(wkt)
@@ -774,6 +980,8 @@ def main():
     ap.add_argument("--receita", help="receita.json de um dataset anterior (refaz idêntico)")
     ap.add_argument("--saida", help="pasta do dataset (default com --receita: a pasta dela)")
     ap.add_argument("--sobrescrever", action="store_true")
+    ap.add_argument("--retomar-gravacao", action="store_true",
+                    help="continua somente uma saida parcial, verificando cada TIFF existente")
     ap.add_argument("--juntar-veg", action="store_true",
                     help="v3 do modelo: vegetação densa + não densa viram UMA "
                          "classe (3 finais: Vegetação / Não vegetação / Água) — "
@@ -784,6 +992,10 @@ def main():
                          "{grupo, janela:[x0,y0,x1,y1] em px da cena, cena (opcional)}. "
                          "A janela só entra se couber inteira em uma região; as faixas "
                          "entre regiões são a zona morta")
+    ap.add_argument("--split-blocos", metavar="JSON",
+                    help="mapa deterministico de blocos espaciais; aplica a mesma zona morta")
+    ap.add_argument("--reusar-imagens", metavar="DATASET",
+                    help="hardlink de patches identicos de dataset com as mesmas fontes e parametros de imagem")
     ap.add_argument("--simular", nargs="*", type=float, metavar="TETO",
                     help="não grava nada: mostra quantos patches cabem para cada teto de "
                          "sobreposição dado (sem valores: usa --max-sobreposicao)")
@@ -832,9 +1044,28 @@ def main():
         v = getattr(args, k)
         if v is not None:
             par[k] = v
+    if par["image_dtype"] not in ("float32", "float16"):
+        ap.error("--image-dtype deve ser float32 ou float16")
+    reuso = None
+    if args.reusar_imagens:
+        reuso = os.path.abspath(args.reusar_imagens)
+        rec_reuso = json.load(open(os.path.join(reuso, "receita.json"), encoding="utf-8"))
+        chaves_imagem = ("resolucao", "patch", "janela", "niveis", "blocos_estatistica",
+                         "lado_estatistica", "seed", "pan_zero_nodata", "grade_nativa", "buffer",
+                         "image_dtype")
+        if rec_reuso["bandas"] != BANDAS or any(
+                rec_reuso["parametros"].get(k, PARAMETROS[k]) != par[k] for k in chaves_imagem):
+            raise SystemExit("dataset de reuso usa bandas ou parametros de imagem diferentes")
+        fonte = [(s["nome"], s["pan"], s.get("mascara")) for s in rec_reuso["cenas"]]
+        destino = [(s["nome"], s["pan"], s.get("mascara")) for s in specs]
+        if fonte != destino:
+            raise SystemExit("dataset de reuso usa cenas ou mascaras diferentes")
     if args.split_regioes:
         par["split_regioes"] = json.load(open(args.split_regioes, encoding="utf-8"))
         par["split_regioes_arquivo"] = rel(args.split_regioes)
+    if args.split_blocos:
+        par["split_blocos"] = json.load(open(args.split_blocos, encoding="utf-8"))
+        par["split_blocos_arquivo"] = rel(args.split_blocos)
     if par["patch"] % par["stride"] or par["bloco"] % par["stride"] or par["janela"] % 2 == 0:
         raise SystemExit("patch e bloco devem ser múltiplos do stride; janela ímpar")
     if par.get("grade_nativa"):
@@ -865,6 +1096,14 @@ def main():
     if simular:
         import tempfile
         tmp = tempfile.mkdtemp(prefix="dataset_sim_")
+    elif args.retomar_gravacao:
+        if args.sobrescrever or os.path.isfile(os.path.join(saida, "receita.json")):
+            raise SystemExit("--retomar-gravacao requer saida parcial sem receita e sem --sobrescrever")
+        if not all(os.path.isdir(os.path.join(saida, d)) for d in ("images", "masks")):
+            raise SystemExit("--retomar-gravacao requer pastas images/ e masks/ existentes")
+        tmp = os.path.join(saida, "_tmp")
+        for d in ("images", "masks", "splits", "_tmp"):
+            os.makedirs(os.path.join(saida, d), exist_ok=True)
     else:
         geradas = ["images", "masks", "splits", "visualizacao", "manifest.csv", "_tmp"]
         if any(os.path.exists(os.path.join(saida, g)) for g in geradas):
@@ -899,7 +1138,8 @@ def main():
             if ocupado.any():
                 print("   terreno já rotulado por cena anterior: %.1f km² fora"
                       % (ocupado.sum() * (par["stride"] * par["resolucao"]) ** 2 / 1e6), flush=True)
-        por_split, ncand, desc = candidatos_e_splits(c, par, np.random.default_rng([par["seed"], i, 2]), ocupado)
+        por_split, ncand, desc = candidatos_e_splits(
+            c, par, np.random.default_rng([par["seed"], i, 2]), ocupado, indice_cena=i)
         print("   grade EPSG:%s %dx%d (%s) | posições candidatas %d (%d descartadas na fronteira "
               "de split) -> %s" % (c.epsg, c.W, c.H, "reamostrada" if c.reamostrada else "nativa",
                                    ncand, desc, {s: len(v) for s, v in por_split.items()}), flush=True)
@@ -916,7 +1156,7 @@ def main():
             info[c.nome]["estatisticas"] = c.stats
 
     def sorteio(i, c, teto):
-        esc = getattr(c, "escores", None) if par.get("ordenar_raras") else None
+        esc = getattr(c, "escores", None) if (par.get("ordenar_raras") or par.get("ordenar_agua")) else None
         return {s: sortear(candidatos[c.nome][s], P, teto,
                            np.random.default_rng([par["seed"], i, 3, j]), esc)
                 for j, s in enumerate(SPLITS)}
@@ -928,7 +1168,7 @@ def main():
         aceitas = {c.nome: sorteio(i, c, teto) for i, c in enumerate(cenas)}
         escolha, avisos = balancear(cenas, aceitas, p)
         tetos = {}
-        if par.get("ordenar_raras"):      # ver o comentário em PARAMETROS
+        if par.get("ordenar_raras") or par.get("ordenar_agua"):
             return aceitas, escolha, avisos, {c.nome: teto for c in cenas}
         for i, c in enumerate(cenas):
             cota = {s: len(escolha[c.nome][s]) for s in SPLITS}
@@ -940,7 +1180,47 @@ def main():
                     break
         return aceitas, escolha, avisos, tetos
 
+    def verificar_split_balanceado(escolha):
+        """Rejeita splits cuja composicao real, apos zona e sorteio, difere da cena."""
+        if not (par.get("split_balanceado") or par.get("split_blocos")):
+            return []
+        problemas = []
+        tol = float(par["split_balanceado_max_desvio"])
+        for c in cenas:
+            n_candidatas = info[c.nome]["candidatas"]
+            retencao = (n_candidatas - info[c.nome]["descartadas_fronteira"]) / n_candidatas
+            if retencao < par["split_balanceado_min_retencao"]:
+                problemas.append("%s: retencao %.1f%% abaixo de %.1f%%"
+                                 % (c.nome, 100 * retencao,
+                                    100 * par["split_balanceado_min_retencao"]))
+            frac = getattr(c, "fracoes_candidata", None)
+            if not frac:
+                problemas.append("%s: sem fracoes de classe para auditar" % c.nome)
+                continue
+            alvo = np.array(list(frac.values()), dtype=np.float64).sum(0)
+            alvo /= alvo.sum()
+            n_total = sum(len(escolha[c.nome][s]) for s in SPLITS)
+            distribuicoes = {}
+            for s in SPLITS:
+                pontos = escolha[c.nome][s]
+                if not pontos or len(pontos) < 0.10 * n_total:
+                    problemas.append("%s/%s: poucos patches (%d de %d)"
+                                     % (c.nome, s, len(pontos), n_total))
+                    continue
+                soma = np.array([frac[p] for p in pontos], dtype=np.float64).sum(0)
+                distribuicoes[s] = soma / soma.sum()
+                if s != "treino" and np.any(np.abs(distribuicoes[s] - alvo) > tol):
+                    problemas.append("%s/%s: classes %s vs cena %s (tolerancia %.1f pp)"
+                                     % (c.nome, s, np.round(distribuicoes[s], 3).tolist(),
+                                        np.round(alvo, 3).tolist(), 100 * tol))
+            if all(s in distribuicoes for s in ("validacao", "teste")) and np.any(
+                    np.abs(distribuicoes["validacao"] - distribuicoes["teste"]) > tol):
+                problemas.append("%s: validacao e teste diferem mais de %.1f pp"
+                                 % (c.nome, 100 * tol))
+        return problemas
+
     if simular:
+        falhas_split = []
         print("\nquanto cabe (patches de %d px, total pedido: %s):"
               % (P, par["total"] or "o máximo"))
         for teto in args.simular or [par["max_sobreposicao"]]:
@@ -954,12 +1234,38 @@ def main():
                       % (c.nome, sum(len(v) for v in aceitas[c.nome].values()), len(sel),
                          {s: len(escolha[c.nome][s]) for s in SPLITS}, 100 * tetos[c.nome],
                          r.get("vezes_por_pixel_media", 0), r.get("vezes_por_pixel_max", 0)))
+                if par.get("split_balanceado") or par.get("split_blocos"):
+                    dist_candidatas = {}
+                    for s in SPLITS:
+                        valores = np.array([c.fracoes_candidata[(y, x)]
+                                            for y, x in candidatos[c.nome][s]])
+                        soma = valores.sum(0)
+                        dist_candidatas[s] = [round(float(v / soma.sum()), 4) for v in soma]
+                    print("   classes candidatas apos zona [veg, nao_veg, agua]: %s"
+                          % dist_candidatas, flush=True)
+                    dist_prevista = {}
+                    for s in SPLITS:
+                        valores = np.array([c.fracoes_candidata[(y, x)]
+                                            for y, x in escolha[c.nome][s]])
+                        soma = valores.sum(0)
+                        dist_prevista[s] = [round(float(v / soma.sum()), 4) for v in soma]
+                    print("   classes estimadas dos patches [veg, nao_veg, agua]: %s"
+                          % dist_prevista, flush=True)
             for a in avisos:
                 print("   AVISO", a)
+            for a in verificar_split_balanceado(escolha):
+                print("   SPLIT REJEITADO", a, flush=True)
+                falhas_split.append(a)
         shutil.rmtree(tmp)
+        if falhas_split:
+            raise SystemExit("simulacao rejeitada: split espacial nao atende a regra")
         return
 
     aceitas, escolha, avisos, tetos = selecionar(par["max_sobreposicao"])
+    problemas_split = verificar_split_balanceado(escolha)
+    if problemas_split:
+        raise SystemExit("split espacial rejeitado; dataset nao foi gravado:\n- "
+                         + "\n- ".join(problemas_split))
     for a in avisos:
         print("AVISO", a)
     for c in cenas:
@@ -969,7 +1275,15 @@ def main():
                                               P, par["resolucao"], par["stride"])
         print("[%s] %s" % (c.nome, info[c.nome]["repeticao"]))
 
+    if reuso:
+        for c in cenas:
+            anterior = rec_reuso["resultado"]["por_cena"][c.nome]["estatisticas"]
+            if c.stats != anterior:
+                raise SystemExit("estatisticas de imagem diferentes no dataset de reuso: " + c.nome)
+
     linhas, amostras = [], []
+    n_reusadas = 0
+    n_retomadas = 0
     classes = {s: np.zeros(256, np.int64) for s in SPLITS}
     for i, c in enumerate(cenas):
         n = sum(len(v) for v in escolha[c.nome].values())
@@ -978,19 +1292,57 @@ def main():
             for y, x in escolha[c.nome][s]:
                 nome = "%s_%05d_%05d" % (c.nome, y, x)
                 gt = (c.gt[0] + x * c.gt[1], c.gt[1], 0.0, c.gt[3] + y * c.gt[5], 0.0, c.gt[5])
-                img = c.bandas(x, y, P, P, par)
-                m = LUT[c.masc.ReadAsArray(x, y, P, P)]
-                # pixel sem PAN válida nunca é rótulo (com min_valido = 1 isto é no-op,
-                # a janela já é 100% válida; com min_valido < 1 tira o preto saturado)
-                m[~c.valido(x, y, P, P)] = 0
-                gravar(os.path.join(saida, "images", nome + ".tif"), img, gt, c.wkt,
-                       gdal.GDT_Float32, descricoes=BANDAS)
-                gravar(os.path.join(saida, "masks", nome + ".tif"), m, gt, c.wkt,
-                       gdal.GDT_Byte, nodata=0)
+                path_img = os.path.join(saida, "images", nome + ".tif")
+                path_masc = os.path.join(saida, "masks", nome + ".tif")
+                pronto = False
+                if args.retomar_gravacao and os.path.isfile(path_img) and os.path.isfile(path_masc):
+                    try:
+                        di, dm = gdal.Open(path_img), gdal.Open(path_masc)
+                        pronto = (di is not None and dm is not None
+                                  and di.RasterCount == len(BANDAS) and dm.RasterCount == 1
+                                  and (di.RasterXSize, di.RasterYSize) == (P, P)
+                                  and (dm.RasterXSize, dm.RasterYSize) == (P, P)
+                                  and ((di.GetRasterBand(1).GetMetadataItem("NBITS", "IMAGE_STRUCTURE") == "16")
+                                       == (par["image_dtype"] == "float16"))
+                                  and di.GetGeoTransform() == gt and dm.GetGeoTransform() == gt)
+                        if pronto:
+                            m = dm.ReadAsArray()
+                    except RuntimeError:
+                        pronto = False
+                    finally:
+                        di = dm = None
+                if args.retomar_gravacao and not pronto:
+                    for p in (path_img, path_masc):
+                        if os.path.isfile(p):
+                            os.remove(p)
+                n_retomadas += int(pronto)
+                antiga_img = os.path.join(reuso, "images", nome + ".tif") if reuso else None
+                antiga_masc = os.path.join(reuso, "masks", nome + ".tif") if reuso else None
+                if not pronto and antiga_img and os.path.isfile(antiga_img) and os.path.isfile(antiga_masc):
+                    os.link(antiga_img, path_img)
+                    os.link(antiga_masc, path_masc)
+                    ds_reuso = gdal.Open(antiga_masc)
+                    m = ds_reuso.ReadAsArray()
+                    ds_reuso = None
+                    n_reusadas += 1
+                elif not pronto:
+                    img = c.bandas(x, y, P, P, par)
+                    m = LUT[c.masc.ReadAsArray(x, y, P, P)]
+                    # pixel sem PAN válida nunca é rótulo (com min_valido = 1 isto é no-op,
+                    # a janela já é 100% válida; com min_valido < 1 tira o preto saturado)
+                    m[~c.valido(x, y, P, P)] = 0
+                    gravar(path_img, img, gt, c.wkt,
+                           gdal.GDT_Float32, descricoes=BANDAS,
+                           nbits=16 if par["image_dtype"] == "float16" else None)
+                    gravar(path_masc, m, gt, c.wkt,
+                           gdal.GDT_Byte, nodata=0)
                 classes[s] += np.bincount(m.ravel(), minlength=256)
                 fr = fracoes_classes(m)
                 linhas.append([nome, c.nome, s, x, y] + [round(fr[k], 4) for k in
                                                          ["rotulado"] + config.CLASS_CURTOS + ["outros"]])
+                if len(linhas) % 100 == 0:
+                    print("[gravacao] %d patches | %d antigos + %d do dataset anterior"
+                          % (len(linhas), n_retomadas, n_reusadas), flush=True)
         info[c.nome]["selecionadas_por_split"] = {s: len(escolha[c.nome][s]) for s in SPLITS}
         rng = np.random.default_rng([par["seed"], i, 4])
         todos = [r[0] for r in linhas if r[1] == c.nome]
@@ -1017,6 +1369,9 @@ def main():
         "bandas": BANDAS,
         "mascara": "códigos MapBiomas (39/41/62 -> 19), 0 = sem rótulo",
         "parametros": par,
+        "reutilizado_de": {"dataset": os.path.basename(reuso), "patches": n_reusadas,
+                          "retomados": n_retomadas}
+        if reuso else None,
         "cenas": specs,
         "resultado": {"por_cena": info, "avisos": avisos,
                       "total_por_split": {s: sum(1 for r in linhas if r[2] == s) for s in SPLITS},

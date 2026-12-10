@@ -51,9 +51,32 @@ def c_livre_gb():
     return shutil.disk_usage("/mnt/c").free / 1e9 if os.path.isdir("/mnt/c") else float("inf")
 
 
-def aumentar(x, y, rng, ganho_pan, offset_pan):
+def aumentar(x, y, rng, ganho_pan, offset_pan, escala=0.0, cutout=0,
+             cutout_frac=0.25):
     """Uma das 8 combinações de rot90/flip (imagem e máscara juntas) + PAN
-    com ganho/deslocamento aleatórios (as texturas não mudam com brilho)."""
+    com ganho/deslocamento aleatórios (as texturas não mudam com brilho).
+
+    `escala` e `cutout` sao opcionais e saem DESLIGADOS, para nao mudar o
+    significado dos runs antigos. Existem porque o limite medido no
+    wv_jatai_v3 e falta de PAISAGEM, nao de otimizacao: sao 5 blocos de treino,
+    a rede chega ao teto na epoca 2 e dali em diante a loss de treino cai
+    enquanto a validacao piora. Sem rotular mais blocos, a saida e simular
+    variedade.
+
+    escala > 0: recorta 1/s do patch (s em [1, 1+escala]) e reamostra de volta
+        ao tamanho original -- a rede passa a ver talhao e copa em tamanhos
+        diferentes. Uma escala por LOTE, nao por amostra, para gastar uma
+        interpolacao so; com 350 passos por epoca a variedade vem do numero de
+        passos. Mascara por vizinho mais proximo, senao surgem classes que nao
+        existem.
+
+    cutout > 0: apaga N retangulos por patch, preenchendo com ruido N(0,1) e
+        PRESERVANDO o rotulo -- forca a decidir pelo contexto em vez de decorar
+        a mancha. O preenchimento e ruido, e nao zero, porque neste pipeline
+        zero ja significa "pixel invalido" (dados.carregar zera a imagem e
+        marca IGNORE); as bandas sao z-score, entao ruido N(0,1) e indistinto
+        de textura comum e nao ensina a confundir as duas coisas.
+    """
     B = len(x)
     rot, flip = rng.integers(0, 4, B), rng.integers(0, 2, B)
     xs, ys = [], []
@@ -66,10 +89,34 @@ def aumentar(x, y, rng, ganho_pan, offset_pan):
         xs.append(a)
         ys.append(b)
     x, y = torch.stack(xs).float(), torch.stack(ys).long()
+
+    H, W = x.shape[-2:]
+    if escala > 0:
+        s = float(rng.uniform(1.0, 1.0 + escala))
+        h, w = max(16, int(round(H / s))), max(16, int(round(W / s)))
+        if h < H or w < W:
+            oy = int(rng.integers(0, H - h + 1))
+            ox = int(rng.integers(0, W - w + 1))
+            x = F.interpolate(x[:, :, oy:oy + h, ox:ox + w], size=(H, W),
+                              mode="bilinear", align_corners=False)
+            y = F.interpolate(y[:, None, oy:oy + h, ox:ox + w].float(),
+                              size=(H, W), mode="nearest")[:, 0].long()
+
     if ganho_pan or offset_pan:
         g = torch.from_numpy(rng.uniform(1 - ganho_pan, 1 + ganho_pan, B)).to(x)
         o = torch.from_numpy(rng.uniform(-offset_pan, offset_pan, B)).to(x)
         x[:, 0] = x[:, 0] * g[:, None, None] + o[:, None, None]
+
+    if cutout > 0 and cutout_frac > 0:
+        lado = max(8, int(round(min(H, W) * cutout_frac)))
+        for i in range(B):
+            for _ in range(int(cutout)):
+                ch = int(rng.integers(8, lado + 1))
+                cw = int(rng.integers(8, lado + 1))
+                oy = int(rng.integers(0, H - ch + 1))
+                ox = int(rng.integers(0, W - cw + 1))
+                x[i, :, oy:oy + ch, ox:ox + cw] = torch.randn(
+                    x.shape[1], ch, cw, device=x.device, dtype=x.dtype)
     return x, y
 
 
@@ -233,7 +280,7 @@ def main():
     nomes, brutos, cenas, X, Y = {}, {}, {}, {}, {}
     for s in ("treino", "validacao", "teste"):
         nomes[s] = dados.ler_split(args.dataset, s)
-        brutos[s] = dados.carregar(args.dataset, nomes[s])
+        brutos[s] = dados.carregar(args.dataset, nomes[s], np.float16)
         cenas[s] = np.array([cena_de[n] for n in nomes[s]])
         X[s] = torch.from_numpy(brutos[s][0]).to(dev, torch.float16)
         Y[s] = torch.from_numpy(brutos[s][1]).to(dev)

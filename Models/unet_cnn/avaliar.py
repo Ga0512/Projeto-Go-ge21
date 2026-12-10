@@ -30,7 +30,7 @@ import numpy as np
 import torch
 
 import dados
-from unet import UNet, UNetPP
+from unet import model_from_checkpoint
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 N = dados.N_CLASSES
@@ -92,15 +92,16 @@ def confusao(modelo, dataset, nomes, cena_de, margem, lote, dev):
     interior = None
     for i in range(0, len(nomes), lote):
         bloco = nomes[i:i + lote]
-        imgs, rots = dados.carregar(dataset, bloco)
-        x = torch.from_numpy(imgs).to(dev)
+        imgs, rots = dados.carregar(dataset, bloco, np.float16)
+        x = torch.from_numpy(imgs).to(
+            dev, dtype=torch.float16 if dev.type == "cuda" else torch.float32)
         y = torch.from_numpy(rots).to(dev).long()
         if interior is None:
             h, w = y.shape[1:]
             interior = torch.zeros(h, w, dtype=torch.bool, device=dev)
             interior[margem:h - margem, margem:w - margem] = True
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            pred = modelo(x.float()).argmax(1)
+            pred = modelo(x).argmax(1)
         for k in range(len(bloco)):
             valido = y[k] != dados.IGNORE
             for e in escopos:
@@ -140,13 +141,9 @@ def main():
         raise SystemExit("%s não existe" % cam_modelo)
     ck = torch.load(cam_modelo, map_location="cpu", weights_only=False)
     a = ck.get("args", {})
-    arq = a.get("arquitetura", "unetpp")
+    arq = a.get("architecture", a.get("arquitetura", "unetpp"))
     base = a.get("base", 32)
-    sd = ck["state_dict"]
-    canais = next(v for k, v in sd.items() if k.endswith("weight") and v.ndim == 4).shape[1]
-    modelo = (UNet if arq == "unet" else UNetPP)(
-        in_chans=canais, n_classes=N, base=base).to(dev)
-    modelo.load_state_dict(sd)
+    modelo = model_from_checkpoint(ck, N).to(dev)
     modelo.eval()
     print("[modelo] %s | %s base=%d | epoca %s (val mIoU=%.4f)"
           % (cam_modelo, arq, base, ck.get("epoca", "?"), ck.get("val_miou", float("nan"))),

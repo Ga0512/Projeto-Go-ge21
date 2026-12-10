@@ -116,6 +116,10 @@ def main():
                          "modelo não contém essa cena (ex.: modelo treinado só em colinas "
                          "rodando em jataí). O resto (bandas, classes, parâmetros) continua "
                          "vindo do dataset do modelo; a origem fica no info.json")
+    ap.add_argument("--banda-extra", default=None, metavar="RASTER",
+                    help="raster de 1 banda, NA MESMA GRADE da imagem, anexado "
+                         "como banda 4 (ex.: NDVI). Necessário para modelo "
+                         "treinado com 4 canais; sem isto ele recebe 3 e quebra")
     ap.add_argument("--saida", default=None, help="pasta de saída")
     ap.add_argument("--faixa", type=int, default=1024, help="linhas por faixa processada")
     ap.add_argument("--ate", type=int, default=0,
@@ -145,6 +149,19 @@ def main():
     ds = gdal.Open(args.imagem)
     if ds.RasterCount != 1:
         raise SystemExit("esperava 1 banda (PAN), a imagem tem %d" % ds.RasterCount)
+    # banda extra (NDVI e afins): tem de estar na MESMA grade, porque a faixa e
+    # lida pelo mesmo offset de linha -- nao ha reprojecao aqui de proposito,
+    # para a banda da inferencia ser bit a bit a mesma que entrou no dataset.
+    extra = None
+    if args.banda_extra:
+        extra = gdal.Open(args.banda_extra)
+        if (extra.RasterXSize, extra.RasterYSize) != (ds.RasterXSize, ds.RasterYSize):
+            raise SystemExit("--banda-extra em grade diferente: %dx%d contra %dx%d"
+                             % (extra.RasterXSize, extra.RasterYSize,
+                                ds.RasterXSize, ds.RasterYSize))
+        print("[banda extra] %s (%s)"
+              % (os.path.basename(args.banda_extra),
+                 extra.GetRasterBand(1).GetDescription() or "sem nome"), flush=True)
     gt = ds.GetGeoTransform()
     W, H = ds.RasterXSize, ds.RasterYSize
     if abs(gt[1] - par["resolucao"]) > 1e-3 or abs(gt[5] + par["resolucao"]) > 1e-3:
@@ -222,6 +239,9 @@ def main():
                   % (n_faixas, -(-H_alvo // args.faixa), y0, y1), flush=True)
             continue
         X = bandas(pan, valido, st, par["janela"], par["niveis"])
+        if extra is not None:
+            ex = extra.GetRasterBand(1).ReadAsArray(0, yA, W, yB - yA).astype(np.float32)
+            X = np.concatenate([X, ex[None]], 0)
         X[:, ~valido] = 0
         t = time.monotonic()
         probs, _ = prever(modelo, X, P, args.passo, args.lote, dev, ta.get("margem", 15))
