@@ -43,19 +43,33 @@ PY = str(RAIZ / "Data" / ".venv" / "bin" / "python")
 
 
 def completar_dataset_referenciado(dataset, receita, baixar_entrada):
-    """Completa um dataset leve com hardlinks de um dataset base no Pod."""
-    base_nome = receita.get("dataset_base")
-    if not base_nome:
+    """Completa um dataset leve com hardlinks de um ou mais datasets base.
+
+    O dataset leve guarda so receita, manifest e splits; as imagens ficam nos
+    datasets base e sao religadas aqui, no disco do Pod. Isso existe porque
+    duplicar patches no volume de rede e caro: o wv_jatai_v5 ocuparia 33 GB
+    de uma cota de 100, e nem hardlink nem link simbolico ajudam la (a cota
+    conta o alvo do link).
+
+    dataset_base aceita um nome ou uma lista, na ordem de preferencia -- o
+    primeiro que tiver o patch ganha.
+    """
+    bases = receita.get("dataset_base")
+    if not bases:
         return
-    if (base_nome in (".", "..", dataset.name) or
-            Path(base_nome).name != base_nome):
-        raise ValueError("dataset_base invalido na receita")
-    base_key = "Data/dados/datasets/" + base_nome
-    baixar_entrada(base_key)
-    base = RAIZ / base_key
+    if isinstance(bases, str):
+        bases = [bases]
+    caminhos = []
+    for base_nome in bases:
+        if (base_nome in (".", "..", dataset.name) or
+                Path(base_nome).name != base_nome):
+            raise ValueError("dataset_base invalido na receita: %r" % base_nome)
+        base_key = "Data/dados/datasets/" + base_nome
+        baixar_entrada(base_key)
+        caminhos.append((base_nome, RAIZ / base_key))
     with (dataset / "manifest.csv").open(newline="", encoding="utf-8") as f:
         nomes = [r["arquivo"] for r in csv.DictReader(f)]
-    feitos = 0
+    feitos = {n: 0 for n, _ in caminhos}
     for pasta in ("images", "masks"):
         destino_dir = dataset / pasta
         destino_dir.mkdir(parents=True, exist_ok=True)
@@ -63,12 +77,18 @@ def completar_dataset_referenciado(dataset, receita, baixar_entrada):
             destino = destino_dir / (nome + ".tif")
             if destino.is_file():  # patch complementar enviado junto com o dataset
                 continue
-            origem = base / pasta / (nome + ".tif")
-            if not origem.is_file():
-                raise FileNotFoundError(origem)
-            os.link(origem, destino)
-            feitos += 1
-    print("[dataset] %d hardlinks de %s" % (feitos, base_nome), flush=True)
+            for base_nome, base in caminhos:
+                origem = base / pasta / (nome + ".tif")
+                if origem.is_file():
+                    os.link(origem, destino)
+                    feitos[base_nome] += 1
+                    break
+            else:
+                raise FileNotFoundError(
+                    "%s/%s.tif nao esta em nenhum dataset_base (%s)"
+                    % (pasta, nome, ", ".join(n for n, _ in caminhos)))
+    print("[dataset] hardlinks: %s"
+          % ", ".join("%d de %s" % (v, k) for k, v in feitos.items()), flush=True)
 
 
 def relativo(valor):

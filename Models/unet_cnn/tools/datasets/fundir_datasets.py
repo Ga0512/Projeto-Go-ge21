@@ -192,6 +192,11 @@ def main():
     ap.add_argument("--origem", action="append", required=True,
                     help="pode repetir; a PRIMEIRA define bandas e normalizacao")
     ap.add_argument("--saida", default=None)
+    ap.add_argument("--leve", action="store_true",
+                    help="grava so receita, manifest e splits, com "
+                         "dataset_base apontando para as origens; as imagens "
+                         "sao religadas no Pod por rodada_unet_s3.py. Use "
+                         "quando duplicar os patches nao couber no volume")
     ap.add_argument("--manter-base", action="store_true",
                     help="posicao presente em mais de uma origem fica com a "
                          "copia da PRIMEIRA e as outras sao descartadas; sem "
@@ -222,19 +227,21 @@ def main():
     saida = Path(a.saida).resolve()
     if saida.exists() and any(saida.iterdir()):
         raise SystemExit("saida nao vazia: %s" % saida)
-    for sub in ("images", "masks", "splits"):
+    subpastas = ("splits",) if a.leve else ("images", "masks", "splits")
+    for sub in subpastas:
         (saida / sub).mkdir(parents=True, exist_ok=True)
 
     modos, linhas, nomes = set(), [], {s: [] for s in SPLITS}
     for d in fontes:
         for l in d["linhas"]:
             nome = l["arquivo"]
-            for sub in ("images", "masks"):
-                modos.add(ligar(str(d["raiz"] / sub / (nome + ".tif")),
-                                str(saida / sub / (nome + ".tif"))))
+            if not a.leve:
+                for sub in ("images", "masks"):
+                    modos.add(ligar(str(d["raiz"] / sub / (nome + ".tif")),
+                                    str(saida / sub / (nome + ".tif"))))
             linhas.append([l.get(c, "") for c in COLUNAS])
             nomes[l["split"]].append(nome)
-            if len(linhas) % 500 == 0:
+            if not a.leve and len(linhas) % 500 == 0:
                 print("[fusao] %d patches" % len(linhas), flush=True)
 
     for s in SPLITS:
@@ -255,10 +262,15 @@ def main():
                      "fontes": d["receita"].get("fontes")} for d in fontes],
         "parametros": dict(fontes[0]["receita"]["parametros"], patch=patch,
                            resolucao=resolucao(fontes[0], bandas),
-                           fusao="hard link" if modos == {"link"} else sorted(modos)),
+                           fusao=("referencia" if a.leve else
+                                  "hard link" if modos == {"link"} else sorted(modos))),
         "normalizacao": norma,
         "resultado": {"total_por_split": total, "total": sum(total.values())},
     }
+    if a.leve:
+        # rodada_unet_s3.py religa as imagens no disco do Pod a partir destes
+        # datasets; aqui ficam so receita, manifest e splits
+        receita["dataset_base"] = [d["raiz"].name for d in fontes]
     (saida / "receita.json").write_text(
         json.dumps(receita, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
