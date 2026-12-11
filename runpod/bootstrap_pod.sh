@@ -26,8 +26,10 @@ git -C "$R" log --oneline -1
 if [ ! -x "$R/Data/.venv/bin/python" ]; then
     echo "[bootstrap] criando o venv (GDAL herdado do sistema)"
     python3 -m venv --system-site-packages "$R/Data/.venv"
-    "$R/Data/.venv/bin/pip" install -q --no-cache-dir \
-        "numpy==1.26.4" "scipy==1.14.1" "matplotlib==3.9.2" boto3 "timm==1.0.29" "torchmetrics==1.9.0" tqdm
+    # requisitos_pod.txt tem as versoes copiadas do requirements.txt da raiz;
+    # listar pacote a pacote aqui ja fez treinos morrerem por falta de rasterio
+    # e de skimage depois de baixar o dataset inteiro
+    "$R/Data/.venv/bin/pip" install -q --no-cache-dir -r "$R/runpod/requisitos_pod.txt"
     "$R/Data/.venv/bin/pip" install -q --no-cache-dir \
         --index-url https://download.pytorch.org/whl/cu130 "torch==2.13.0"
 fi

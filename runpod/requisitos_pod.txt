@@ -1,0 +1,31 @@
+# Dependencias de um Pod, com as versoes COPIADAS do requirements.txt da raiz.
+#
+# POR QUE EXISTE. requirements.txt tem 262 linhas, incluindo os nvidia-* e o
+# GDAL; instalar tudo num Pod e lento e briga com o indice cu130 do torch.
+# Montar a lista a mao, porem, ja falhou tres vezes: rasterio e skimage
+# faltaram em treinos que morreram depois de baixar o dataset. Esta lista e
+# gerada a partir dos pins da raiz, entao as versoes nao divergem.
+#
+# Fora daqui, de proposito:
+#   GDAL   -- vem da imagem ghcr.io/osgeo/gdal (venv com --system-site-packages)
+#   torch  -- vem de --index-url https://download.pytorch.org/whl/cu130
+numpy==1.26.4
+scipy==1.17.1
+matplotlib==3.10.9
+scikit-image==0.26.0
+scikit-learn==1.9.1
+pillow==12.2.0
+tqdm==4.67.3
+tqdm-loggable==0.4.1
+timm==1.0.29
+torchmetrics==1.9.0
+xgboost==2.1.4
+boto3==1.40.61
+shapely==2.1.2
+pandas==3.0.3
+networkx==3.6.1
+ImageIO==2.37.4
+tifffile==2026.7.31
+lazy-loader==0.5
+packaging==26.2
+pyparsing==3.1.1
