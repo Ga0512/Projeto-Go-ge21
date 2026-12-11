@@ -54,11 +54,48 @@ def ler(origem):
     return {"raiz": o, "receita": receita, "linhas": linhas}
 
 
+def normalizacao(receita, origem):
+    """Normalizacao de um dataset, nos dois formatos de receita do projeto.
+
+    Os geradores 7b gravam um bloco "normalizacao" com media/desvio por nome
+    de banda. gerar_dataset_refinado.py grava por cena, em
+    resultado.por_cena.<cena>.estatisticas, com p2/p98 e chaves de textura
+    (pan, glcm, std, grad, rugosidade) em vez de nomes de banda. Fundir
+    datasets de familias diferentes exige entender os dois.
+    """
+    if receita.get("normalizacao"):
+        return receita["normalizacao"]
+    por_cena = (receita.get("resultado") or {}).get("por_cena") or {}
+    est = {n: c["estatisticas"] for n, c in por_cena.items()
+           if isinstance(c, dict) and c.get("estatisticas")}
+    if est:
+        return est
+    raise SystemExit("%s: receita sem normalizacao (nem bloco 'normalizacao' "
+                     "nem resultado.por_cena.*.estatisticas)" % origem)
+
+
+def iguais(a, b, caminho=""):
+    """Compara normalizacoes aninhadas; devolve o caminho do 1o numero que difere."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        if set(a) != set(b):
+            return caminho + " (chaves %s vs %s)" % (sorted(a), sorted(b))
+        for k in a:
+            onde = iguais(a[k], b[k], "%s.%s" % (caminho, k) if caminho else str(k))
+            if onde:
+                return onde
+        return None
+    try:
+        return None if abs(float(a) - float(b)) <= 1e-6 else \
+            "%s (%r vs %r)" % (caminho, a, b)
+    except (TypeError, ValueError):
+        return None if a == b else "%s (%r vs %r)" % (caminho, a, b)
+
+
 def conferir(fontes):
     base = fontes[0]
     bandas = base["receita"]["bandas"]
     patch = base["receita"]["parametros"]["patch"]
-    norma = base["receita"]["normalizacao"]
+    norma = normalizacao(base["receita"], base["raiz"])
     for d in fontes[1:]:
         if d["receita"]["bandas"] != bandas:
             raise SystemExit(
@@ -67,15 +104,12 @@ def conferir(fontes):
         if d["receita"]["parametros"]["patch"] != patch:
             raise SystemExit("patch diferente: %d vs %d"
                              % (patch, d["receita"]["parametros"]["patch"]))
-        for campo in ("media", "desvio"):
-            a, b = norma[campo], d["receita"]["normalizacao"][campo]
-            for banda in bandas:
-                if abs(float(a[banda]) - float(b[banda])) > 1e-6:
-                    raise SystemExit(
-                        "normalizacao divergente na banda %s (%s): %r vs %r.\n"
-                        "Gere os patches novos com --normalizacao apontando "
-                        "para a receita do dataset base." % (banda, campo,
-                                                             a[banda], b[banda]))
+        onde = iguais(norma, normalizacao(d["receita"], d["raiz"]))
+        if onde:
+            raise SystemExit(
+                "normalizacao divergente em %s.\n"
+                "Gere os patches novos com --normalizacao apontando para a "
+                "receita do dataset base." % onde)
     visto = {}
     for d in fontes:
         for l in d["linhas"]:
