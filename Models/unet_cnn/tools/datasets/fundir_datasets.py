@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Funde dois datasets de patches num terceiro, sem tocar nos originais.
+
+Serve para ampliar um dataset com patches novos: o v34 e o v28 mais os
+cortados pelo plano das correcoes. Usa hard link quando os dois lados estao
+no mesmo volume, entao a fusao nao duplica bytes nem reescreve GeoTIFF.
+
+O QUE E CONFERIDO ANTES DE QUALQUER COISA. Em ordem, abortando no primeiro
+problema -- a ideia e que um dataset invalido nunca chegue a existir:
+
+  1. bandas iguais, na MESMA ORDEM. Ordem trocada nao quebra o treino, so
+     alimenta o modelo com a banda errada em cada canal.
+  2. normalizacao identica. Se as duas metades foram z-scored com media e
+     desvio diferentes, elas ficam em escalas diferentes e o treino degrada
+     sem erro nenhum. E a falha mais perigosa desta operacao.
+  3. patch do mesmo tamanho.
+  4. nenhum nome repetido entre as origens.
+  5. todo patch do manifest tem imagem E mascara no disco.
+
+Uso (no WSL, a partir de Models/):
+
+    ../Data/.venv/bin/python unet_cnn/tools/datasets/fundir_datasets.py \\
+        --origem ../Data/dados/datasets/spot5_jatai_v28_7b_v1v2 \\
+        --origem ../Data/dados/datasets/spot5_jatai_v34_novos \\
+        --saida  ../Data/dados/datasets/spot5_jatai_v34
+    # --conferir sem --saida apenas valida e relata, nao escreve nada
+"""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import argparse
+import csv
+import datetime as dt
+import json
+import os
+import shutil
+
+import ambiente  # noqa: F401  (convenção do projeto)
+
+SPLITS = ("treino", "validacao", "teste")
+COLUNAS = ["arquivo", "cena", "split", "x", "y", "frac_rotulado",
+           "frac_veg", "frac_nao_veg", "frac_agua", "frac_outros"]
+
+
+def ler(origem):
+    """Receita, manifest e os nomes por split de um dataset."""
+    o = Path(origem)
+    receita = json.loads((o / "receita.json").read_text(encoding="utf-8"))
+    with (o / "manifest.csv").open(encoding="utf-8") as f:
+        linhas = list(csv.DictReader(f))
+    if not linhas:
+        raise SystemExit("%s: manifest vazio" % origem)
+    return {"raiz": o, "receita": receita, "linhas": linhas}
+
+
+def conferir(fontes):
+    base = fontes[0]
+    bandas = base["receita"]["bandas"]
+    patch = base["receita"]["parametros"]["patch"]
+    norma = base["receita"]["normalizacao"]
+    for d in fontes[1:]:
+        if d["receita"]["bandas"] != bandas:
+            raise SystemExit(
+                "bandas diferentes ou fora de ordem:\n  %s\n  %s"
+                % (bandas, d["receita"]["bandas"]))
+        if d["receita"]["parametros"]["patch"] != patch:
+            raise SystemExit("patch diferente: %d vs %d"
+                             % (patch, d["receita"]["parametros"]["patch"]))
+        for campo in ("media", "desvio"):
+            a, b = norma[campo], d["receita"]["normalizacao"][campo]
+            for banda in bandas:
+                if abs(float(a[banda]) - float(b[banda])) > 1e-6:
+                    raise SystemExit(
+                        "normalizacao divergente na banda %s (%s): %r vs %r.\n"
+                        "Gere os patches novos com --normalizacao apontando "
+                        "para a receita do dataset base." % (banda, campo,
+                                                             a[banda], b[banda]))
+    visto = {}
+    for d in fontes:
+        for l in d["linhas"]:
+            nome = l["arquivo"]
+            if nome in visto:
+                raise SystemExit("nome repetido em %s e %s: %s"
+                                 % (visto[nome], d["raiz"], nome))
+            visto[nome] = d["raiz"]
+            if l["split"] not in SPLITS:
+                raise SystemExit("split desconhecido em %s: %s" % (nome, l["split"]))
+            for sub in ("images", "masks"):
+                if not (d["raiz"] / sub / (nome + ".tif")).exists():
+                    raise SystemExit("falta %s/%s.tif em %s" % (sub, nome, d["raiz"]))
+    print("[confere] bandas, normalizacao, patch %d, %d nomes unicos: ok"
+          % (patch, len(visto)), flush=True)
+    return bandas, patch, norma
+
+
+def ligar(origem, destino):
+    """Hard link; copia se os arquivos estiverem em volumes diferentes."""
+    try:
+        os.link(origem, destino)
+        return "link"
+    except OSError:
+        shutil.copy2(origem, destino)
+        return "copia"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--origem", action="append", required=True,
+                    help="pode repetir; a PRIMEIRA define bandas e normalizacao")
+    ap.add_argument("--saida", default=None)
+    ap.add_argument("--conferir", action="store_true",
+                    help="so valida e relata")
+    a = ap.parse_args()
+    if not a.saida and not a.conferir:
+        ap.error("informe --saida ou use --conferir")
+    if len(a.origem) < 2:
+        ap.error("--origem precisa aparecer ao menos duas vezes")
+
+    fontes = [ler(o) for o in a.origem]
+    for d in fontes:
+        por = {s: sum(1 for l in d["linhas"] if l["split"] == s) for s in SPLITS}
+        print("[origem] %-46s %5d  %s" % (d["raiz"].name, len(d["linhas"]), por),
+              flush=True)
+    bandas, patch, norma = conferir(fontes)
+
+    total = {s: 0 for s in SPLITS}
+    for d in fontes:
+        for l in d["linhas"]:
+            total[l["split"]] += 1
+    print("[fusao] previsto %d patches  %s" % (sum(total.values()), total), flush=True)
+    if a.conferir:
+        return
+
+    saida = Path(a.saida).resolve()
+    if saida.exists() and any(saida.iterdir()):
+        raise SystemExit("saida nao vazia: %s" % saida)
+    for sub in ("images", "masks", "splits"):
+        (saida / sub).mkdir(parents=True, exist_ok=True)
+
+    modos, linhas, nomes = set(), [], {s: [] for s in SPLITS}
+    for d in fontes:
+        for l in d["linhas"]:
+            nome = l["arquivo"]
+            for sub in ("images", "masks"):
+                modos.add(ligar(str(d["raiz"] / sub / (nome + ".tif")),
+                                str(saida / sub / (nome + ".tif"))))
+            linhas.append([l.get(c, "") for c in COLUNAS])
+            nomes[l["split"]].append(nome)
+            if len(linhas) % 500 == 0:
+                print("[fusao] %d patches" % len(linhas), flush=True)
+
+    for s in SPLITS:
+        (saida / "splits" / ("%s.txt" % s)).write_text(
+            "\n".join(nomes[s]) + "\n", encoding="utf-8")
+    with (saida / "manifest.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(COLUNAS)
+        w.writerows(linhas)
+
+    receita = {
+        "script": "Models/unet_cnn/tools/datasets/fundir_datasets.py",
+        "gerado_em": dt.datetime.now().isoformat(timespec="seconds"),
+        "bandas": bandas,
+        "mascara": fontes[0]["receita"].get("mascara"),
+        "origens": [{"caminho": str(d["raiz"]), "patches": len(d["linhas"]),
+                     "receita": d["receita"].get("script"),
+                     "fontes": d["receita"].get("fontes")} for d in fontes],
+        "parametros": dict(fontes[0]["receita"]["parametros"], patch=patch,
+                           fusao="hard link" if modos == {"link"} else sorted(modos)),
+        "normalizacao": norma,
+        "resultado": {"total_por_split": total, "total": sum(total.values())},
+    }
+    (saida / "receita.json").write_text(
+        json.dumps(receita, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    conferido = sum(1 for s in SPLITS
+                    for _ in (saida / "splits" / ("%s.txt" % s)).read_text(
+                        encoding="utf-8").split())
+    if conferido != sum(total.values()):
+        raise SystemExit("contagem final %d != prevista %d"
+                         % (conferido, sum(total.values())))
+    print("OK: %d patches em %s (%s)"
+          % (conferido, saida, "/".join(sorted(modos))), flush=True)
+
+
+if __name__ == "__main__":
+    main()
