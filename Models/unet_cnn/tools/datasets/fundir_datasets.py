@@ -94,6 +94,23 @@ def conferir(fontes):
     return bandas, patch, norma
 
 
+def resolucao(fonte, bandas):
+    """Resolucao em metros, da receita ou lida da grade do primeiro patch.
+
+    Guardar isso evita que quem le o dataset precise abrir um GeoTIFF so para
+    descobrir o tamanho do pixel -- o train.py fazia isso e puxava uma
+    dependencia extra para dentro de qualquer Pod novo.
+    """
+    r = fonte["receita"].get("parametros", {}).get("resolucao")
+    if r:
+        return float(r)
+    from osgeo import gdal
+    gdal.UseExceptions()
+    nome = fonte["linhas"][0]["arquivo"]
+    caminho = fonte["raiz"] / "images" / (nome + ".tif")
+    return abs(gdal.Open(str(caminho)).GetGeoTransform()[1])
+
+
 def ligar(origem, destino):
     """Hard link; copia se os arquivos estiverem em volumes diferentes."""
     try:
@@ -168,6 +185,7 @@ def main():
                      "receita": d["receita"].get("script"),
                      "fontes": d["receita"].get("fontes")} for d in fontes],
         "parametros": dict(fontes[0]["receita"]["parametros"], patch=patch,
+                           resolucao=resolucao(fontes[0], bandas),
                            fusao="hard link" if modos == {"link"} else sorted(modos)),
         "normalizacao": norma,
         "resultado": {"total_por_split": total, "total": sum(total.values())},

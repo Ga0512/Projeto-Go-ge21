@@ -650,12 +650,14 @@ def main():
         res = receita.get("parametros", {}).get("resolucao")
         if res is None:
             # Datasets multibanda como jatai_v28 registram a grade no GeoTIFF,
-            # sem repetir a resolucao em receita.json.
-            import rasterio
+            # sem repetir a resolucao em receita.json. Lido com GDAL, que o
+            # projeto ja exige -- rasterio so para isto obrigaria a instalar
+            # mais uma dependencia em todo Pod novo.
+            from osgeo import gdal
+            gdal.UseExceptions()
             amostra = os.path.join(args.dataset, "images",
                                    nomes["validacao"][0] + ".tif")
-            with rasterio.open(amostra) as src:
-                res = abs(src.transform.a)
+            res = abs(gdal.Open(amostra).GetGeoTransform()[1])
         res = float(res)
         print("[borda] faixa de %d px (%.1f m) = %.1f%% dos pixels de validacao"
               " | peso da CE ali: %.1fx"

@@ -27,7 +27,7 @@ if [ ! -x "$R/Data/.venv/bin/python" ]; then
     echo "[bootstrap] criando o venv (GDAL herdado do sistema)"
     python3 -m venv --system-site-packages "$R/Data/.venv"
     "$R/Data/.venv/bin/pip" install -q --no-cache-dir \
-        "numpy==1.26.4" "scipy==1.14.1" "matplotlib==3.9.2" boto3
+        "numpy==1.26.4" "scipy==1.14.1" "matplotlib==3.9.2" boto3 "timm==1.0.29" "torchmetrics==1.9.0" tqdm
     "$R/Data/.venv/bin/pip" install -q --no-cache-dir \
         --index-url https://download.pytorch.org/whl/cu130 "torch==2.13.0"
 fi
