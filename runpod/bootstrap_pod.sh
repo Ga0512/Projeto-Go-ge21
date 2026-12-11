@@ -36,5 +36,12 @@ print('[bootstrap] torch', torch.__version__, '| cuda', torch.cuda.is_available(
       '| numpy', numpy.__version__, '| GDAL', gdal.__version__)"
 
 cd "$R/Models"
+# --apenas-preparar deixa o ambiente pronto e sai, para quem vai rodar varias
+# rodadas no mesmo Pod: o autostop desliga a maquina ao fim de CADA rodada e
+# mataria o Pod depois da primeira.
+if [ "${1:-}" = "--apenas-preparar" ]; then
+    echo "[bootstrap] ambiente pronto"
+    exit 0
+fi
 echo "[bootstrap] rodada: $*"
 exec bash "$R/runpod/rodada_unet_s3_autostop.sh" "$@"
