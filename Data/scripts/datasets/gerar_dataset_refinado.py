@@ -59,12 +59,24 @@ Uso:
   .venv/bin/python scripts/datasets/gerar_dataset_refinado.py \\
       --receita dados/datasets/spot5_refinado/receita.json \\
       --saida dados/datasets/spot5_refinado_fp16 --image-dtype float16
+
+  # patches NOVOS em posicoes escolhidas por divergencia (classificacao corrigida),
+  # para fundir depois com um dataset antigo da MESMA cena:
+  #   --posicoes  plano de selecionar_patches_divergentes.py
+  #   --escala 8  o plano foi feito sobre a mascara reduzida 8x (grade r8)
+  #   --normalizacao  reusa p2/p98 e media/desvio do dataset antigo (obrigatorio)
+  ../Data/.venv/bin/python Data/scripts/datasets/gerar_dataset_refinado.py \
+      --cena <pan> <mascara> 1 --saida ../Data/dados/datasets/wv_jatai_v5_novos \
+      --posicoes ../Data/dados/datasets/_plans/wv_jatai_v5_posicoes.json \
+      --escala 8 --normalizacao ../Data/dados/datasets/wv_jatai_v4 \
+      --patch 512 --grade-nativa 1
 """
 
 import argparse
 import csv
 import datetime
 import hashlib
+import copy
 import json
 import math
 import os
@@ -908,6 +920,68 @@ def fracoes_classes(m):
     return out
 
 
+def normalizacao_de(dataset, nome_cena):
+    """p2/p98 e media/desvio gravados na receita de outro dataset.
+
+    Patches cortados agora e fundidos depois com um dataset antigo precisam da
+    MESMA normalizacao: recalcular daria numeros proximos mas nao iguais, e as
+    duas metades do dataset ficariam em escalas levemente diferentes.
+    """
+    rec = json.load(open(os.path.join(dataset, "receita.json"), encoding="utf-8"))
+    por_cena = rec.get("resultado", {}).get("por_cena", {})
+    st = (por_cena.get(nome_cena) or {}).get("estatisticas")
+    if not st:
+        raise SystemExit("%s nao tem estatisticas da cena %s na receita (cenas: %s)"
+                         % (dataset, nome_cena, ", ".join(por_cena) or "nenhuma"))
+    return copy.deepcopy(st)
+
+
+def plano_para_escolha(caminho, escala, c, par, LUT):
+    """Converte um plano de posicoes em `escolha`, conferindo cada janela.
+
+    O plano sai de selecionar_patches_divergentes.py, que trabalha sobre a
+    mascara corrigida -- possivelmente reduzida (escala 8 para a r8 do
+    WorldView, cuja grade nativa tem 274176 px de largura). Aqui as posicoes
+    voltam para a grade do PAN e cada uma e reconferida contra o mosaico real,
+    porque o seletor so viu contagens por celula: uma janela pode cair fora da
+    borda, pegar nodata de alguma banda ou ter pouco rotulo.
+    """
+    plano = json.load(open(caminho, encoding="utf-8"))
+    P = par["patch"]
+    por_split = {s: [] for s in SPLITS}
+    descartes = {"fora": 0, "banda_zero": 0, "pouco_rotulo": 0, "split_desconhecido": 0}
+    for pos in plano["posicoes"]:
+        s = pos.get("split")
+        if s not in por_split:
+            descartes["split_desconhecido"] += 1
+            continue
+        x, y = int(pos["x"]) * escala, int(pos["y"]) * escala
+        if x < 0 or y < 0 or x + P > c.W or y + P > c.H:
+            descartes["fora"] += 1
+            continue
+        img = c.bandas(x, y, P, P, par)
+        if not np.all(np.isfinite(img)) or np.any(np.all(img == 0, axis=(1, 2))):
+            # banda inteira zerada = nodata do mosaico; com z-score viraria uma
+            # constante muito negativa, pior que nao ter o patch
+            descartes["banda_zero"] += 1
+            continue
+        m = LUT[c.masc.ReadAsArray(x, y, P, P)]
+        m[~c.valido(x, y, P, P)] = 0
+        if float((m != 0).mean()) < 0.90:
+            descartes["pouco_rotulo"] += 1
+            continue
+        por_split[s].append((y, x))
+    for s in SPLITS:
+        por_split[s].sort()
+    print("[plano] %s: %d posicoes -> %s | descartadas %s"
+          % (os.path.basename(caminho), len(plano["posicoes"]),
+             {s: len(v) for s, v in por_split.items()}, descartes), flush=True)
+    if not any(por_split.values()):
+        raise SystemExit("o plano nao deixou nenhuma posicao valida")
+    escolha = {c.nome: por_split}
+    return escolha, dict(escolha), {c.nome: 0.0}, [], descartes
+
+
 def visualizar(saida, cenas, escolha, amostras, par):
     import matplotlib
     matplotlib.use("Agg")
@@ -994,6 +1068,16 @@ def main():
                          "entre regiões são a zona morta")
     ap.add_argument("--split-blocos", metavar="JSON",
                     help="mapa deterministico de blocos espaciais; aplica a mesma zona morta")
+    ap.add_argument("--posicoes", metavar="JSON",
+                    help="plano de posicoes (x, y, split) a cortar, no lugar do "
+                         "sorteio -- saida de selecionar_patches_divergentes.py")
+    ap.add_argument("--normalizacao", metavar="DATASET",
+                    help="reusa p2/p98 e media/desvio da receita deste dataset, "
+                         "em vez de recalcular; obrigatorio com --posicoes quando "
+                         "os patches novos vao ser fundidos com um dataset antigo")
+    ap.add_argument("--escala", type=int, default=1, metavar="F",
+                    help="fator entre a grade do plano e a do PAN; com --posicoes "
+                         "sobre mascara reduzida r8, use 8")
     ap.add_argument("--reusar-imagens", metavar="DATASET",
                     help="hardlink de patches identicos de dataset com as mesmas fontes e parametros de imagem")
     ap.add_argument("--simular", nargs="*", type=float, metavar="TETO",
@@ -1003,6 +1087,9 @@ def main():
         ap.add_argument("--" + k.replace("_", "-"), type=type(v), default=None,
                         help="default %s" % v)
     args = ap.parse_args()
+    if args.posicoes and not args.normalizacao:
+        ap.error("--posicoes exige --normalizacao: patches novos com estatistica "
+                 "propria nao se misturam com os de um dataset antigo")
 
     par = dict(PARAMETROS)
     global CLASSE_LUT
@@ -1131,7 +1218,13 @@ def main():
                 if c.entradas_mascara.get(arq) != h:
                     print("   AVISO: %s mudou desde a receita — o dataset não será idêntico" % arq)
         if not simular:
-            estatisticas(c, par, np.random.default_rng([par["seed"], i, 1]))
+            if args.normalizacao:
+                c.stats = normalizacao_de(args.normalizacao, c.nome)
+                print("   normalizacao reusada de %s (p2=%.1f p98=%.1f)"
+                      % (os.path.basename(args.normalizacao.rstrip("/\\")),
+                         c.stats["p2"], c.stats["p98"]), flush=True)
+            else:
+                estatisticas(c, par, np.random.default_rng([par["seed"], i, 1]))
         ocupado = None
         if par.get("sem_repetir_terreno") and cenas:
             ocupado = celulas_ocupadas(c, [x.masc_fonte for x in cenas], par["stride"], tmp)
@@ -1261,8 +1354,18 @@ def main():
             raise SystemExit("simulacao rejeitada: split espacial nao atende a regra")
         return
 
-    aceitas, escolha, avisos, tetos = selecionar(par["max_sobreposicao"])
-    problemas_split = verificar_split_balanceado(escolha)
+    if args.posicoes:
+        if len(cenas) != 1:
+            raise SystemExit("--posicoes vale para uma cena por vez")
+        escolha, aceitas, tetos, avisos, descartes = plano_para_escolha(
+            args.posicoes, args.escala, cenas[0], par, LUT)
+        info[cenas[0].nome]["plano"] = {"arquivo": rel(args.posicoes),
+                                        "escala": args.escala,
+                                        "descartes": descartes}
+        problemas_split = []           # os splits vem do plano, nao do sorteio
+    else:
+        aceitas, escolha, avisos, tetos = selecionar(par["max_sobreposicao"])
+        problemas_split = verificar_split_balanceado(escolha)
     if problemas_split:
         raise SystemExit("split espacial rejeitado; dataset nao foi gravado:\n- "
                          + "\n- ".join(problemas_split))
