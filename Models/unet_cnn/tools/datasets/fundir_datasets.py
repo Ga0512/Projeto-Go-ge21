@@ -91,7 +91,7 @@ def iguais(a, b, caminho=""):
         return None if a == b else "%s (%r vs %r)" % (caminho, a, b)
 
 
-def conferir(fontes):
+def conferir(fontes, permitir_repetidos=False):
     base = fontes[0]
     bandas = base["receita"]["bandas"]
     patch = base["receita"]["parametros"]["patch"]
@@ -111,18 +111,36 @@ def conferir(fontes):
                 "Gere os patches novos com --normalizacao apontando para a "
                 "receita do dataset base." % onde)
     visto = {}
+    repetidos = []
     for d in fontes:
+        mantidas = []
         for l in d["linhas"]:
             nome = l["arquivo"]
             if nome in visto:
-                raise SystemExit("nome repetido em %s e %s: %s"
-                                 % (visto[nome], d["raiz"], nome))
+                if not permitir_repetidos:
+                    raise SystemExit(
+                        "nome repetido em %s e %s: %s.\nUse "
+                        "--manter-base para ficar com a copia da primeira "
+                        "origem e descartar as repetidas."
+                        % (visto[nome], d["raiz"], nome))
+                repetidos.append((nome, visto[nome], d["raiz"]))
+                continue
             visto[nome] = d["raiz"]
+            mantidas.append(l)
             if l["split"] not in SPLITS:
                 raise SystemExit("split desconhecido em %s: %s" % (nome, l["split"]))
             for sub in ("images", "masks"):
                 if not (d["raiz"] / sub / (nome + ".tif")).exists():
                     raise SystemExit("falta %s/%s.tif em %s" % (sub, nome, d["raiz"]))
+        d["linhas"] = mantidas
+    if repetidos:
+        # a primeira origem ganha: se a mesma posicao estiver em teste no
+        # dataset base e em treino no novo, manter a do base evita vazamento
+        print("[confere] %d posicao(oes) repetida(s) descartada(s) da origem "
+              "posterior: %s" % (len(repetidos),
+                                 ", ".join(n for n, _, _ in repetidos[:5])
+                                 + (" ..." if len(repetidos) > 5 else "")),
+              flush=True)
     print("[confere] bandas, normalizacao, patch %d, %d nomes unicos: ok"
           % (patch, len(visto)), flush=True)
     return bandas, patch, norma
@@ -161,6 +179,10 @@ def main():
     ap.add_argument("--origem", action="append", required=True,
                     help="pode repetir; a PRIMEIRA define bandas e normalizacao")
     ap.add_argument("--saida", default=None)
+    ap.add_argument("--manter-base", action="store_true",
+                    help="posicao presente em mais de uma origem fica com a "
+                         "copia da PRIMEIRA e as outras sao descartadas; sem "
+                         "isto, nome repetido aborta a fusao")
     ap.add_argument("--conferir", action="store_true",
                     help="so valida e relata")
     a = ap.parse_args()
@@ -174,7 +196,7 @@ def main():
         por = {s: sum(1 for l in d["linhas"] if l["split"] == s) for s in SPLITS}
         print("[origem] %-46s %5d  %s" % (d["raiz"].name, len(d["linhas"]), por),
               flush=True)
-    bandas, patch, norma = conferir(fontes)
+    bandas, patch, norma = conferir(fontes, args.manter_base)
 
     total = {s: 0 for s in SPLITS}
     for d in fontes:
