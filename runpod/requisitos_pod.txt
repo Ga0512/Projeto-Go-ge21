@@ -1,33 +1,32 @@
 # Dependencias de um Pod rodando a imagem ghcr.io/osgeo/gdal:ubuntu-small-3.8.4.
 #
 # POR QUE NAO SAO OS PINS DA RAIZ. requirements.txt foi congelado num venv
-# python3.12; a imagem do OSGeo traz python3.10, e boa parte daqueles pins nao
-# existe para 3.10 (scipy 1.17.1, por exemplo, para em 1.15.3). Pinar tudo
-# falha; nao listar nada tambem falhou, porque rasterio e skimage ficaram de
-# fora e derrubaram rodadas depois de baixar o dataset inteiro.
+# python3.12; a imagem do OSGeo traz python3.10 e boa parte daqueles pins nao
+# existe para 3.10 (scipy 1.17.1 para em 1.15.3). Nao listar nada tambem
+# falhou: rasterio e skimage ficaram de fora e derrubaram rodadas depois de
+# baixar o dataset inteiro.
 #
-# A regra aqui: fixar o que muda resultado ou quebra ABI, deixar o resto o pip
-# resolver para a versao mais nova compativel com o python da imagem.
+# POR QUE A LISTA E CURTA. Com numpy fixo em 1.x e os demais livres, o pip
+# entra em retrocesso: pandas e scikit-learn novos exigem numpy 2, e ele baixa
+# versao after versao procurando combinacao -- um treino ficou mais de meia
+# hora preso aqui. Entao aqui fica so o que os scripts realmente importam.
+# pandas, scikit-learn, xgboost, timm e torchmetrics NAO sao usados por
+# unet_cnn/ nem por runpod/: ficaram de fora de proposito.
 #
-# Fora daqui, de proposito:
+# Fora daqui, tambem de proposito:
 #   GDAL   -- vem da imagem (venv criado com --system-site-packages)
 #   torch  -- vem de --index-url https://download.pytorch.org/whl/cu130
 
 # numpy fixo: a ABI do binding GDAL da imagem foi compilada contra 1.x, e
-# numpy 2 muda o comportamento de overflow/casting em silencio
+# numpy 2 muda comportamento de overflow/casting em silencio
 numpy==1.26.4
 
-scipy
-scikit-image
-scikit-learn
-matplotlib
-pillow
-tqdm
-pandas
-shapely
+# treino e inferencia (unet_cnn/, runpod/)
+scipy<1.16
+matplotlib<3.10
 boto3
 
-# usados pelos modelos (nao pela geracao de dataset)
-timm
-torchmetrics
-xgboost
+# geracao de dataset (Data/scripts/): suavizar_mascara usa watershed
+scikit-image<0.26
+pillow
+tqdm
