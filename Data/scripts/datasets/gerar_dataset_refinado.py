@@ -948,9 +948,15 @@ def plano_para_escolha(caminho, escala, c, par, LUT):
     """
     plano = json.load(open(caminho, encoding="utf-8"))
     P = par["patch"]
+    minimo = float(par.get("min_rotulo") or 0.9)
     por_split = {s: [] for s in SPLITS}
-    descartes = {"fora": 0, "banda_zero": 0, "pouco_rotulo": 0, "split_desconhecido": 0}
-    for pos in plano["posicoes"]:
+    descartes = {"fora": 0, "pan_invalida": 0, "pouco_rotulo": 0, "split_desconhecido": 0}
+    total = len(plano["posicoes"])
+    t0 = time.time()
+    for n, pos in enumerate(plano["posicoes"], 1):
+        if n % 500 == 0 or n == total:
+            print("[plano] conferindo %d/%d (%.0fs)" % (n, total, time.time() - t0),
+                  flush=True)
         s = pos.get("split")
         if s not in por_split:
             descartes["split_desconhecido"] += 1
@@ -959,15 +965,16 @@ def plano_para_escolha(caminho, escala, c, par, LUT):
         if x < 0 or y < 0 or x + P > c.W or y + P > c.H:
             descartes["fora"] += 1
             continue
-        img = c.bandas(x, y, P, P, par)
-        if not np.all(np.isfinite(img)) or np.any(np.all(img == 0, axis=(1, 2))):
-            # banda inteira zerada = nodata do mosaico; com z-score viraria uma
-            # constante muito negativa, pior que nao ter o patch
-            descartes["banda_zero"] += 1
+        # so a PAN e lida aqui: as tres bandas derivam dela, entao PAN valida
+        # garante textura valida. Chamar bandas() faria a GLCM duas vezes por
+        # patch -- uma na conferencia e outra na gravacao.
+        ok = c.valido(x, y, P, P)
+        if float(ok.mean()) < float(par.get("min_valido") or 0.9):
+            descartes["pan_invalida"] += 1
             continue
         m = LUT[c.masc.ReadAsArray(x, y, P, P)]
-        m[~c.valido(x, y, P, P)] = 0
-        if float((m != 0).mean()) < 0.90:
+        m[~ok] = 0
+        if float((m != 0).mean()) < minimo:
             descartes["pouco_rotulo"] += 1
             continue
         por_split[s].append((y, x))
