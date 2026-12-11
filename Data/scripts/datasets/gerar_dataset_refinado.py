@@ -63,13 +63,15 @@ Uso:
   # patches NOVOS em posicoes escolhidas por divergencia (classificacao corrigida),
   # para fundir depois com um dataset antigo da MESMA cena:
   #   --posicoes  plano de selecionar_patches_divergentes.py
-  #   --escala 8  o plano foi feito sobre a mascara reduzida 8x (grade r8)
+  #   --escala 1  selecionar_patches_divergentes.py JA grava x/y na grade do
+  #               sensor (multiplica pelo proprio --escala ao salvar), entao
+  #               aqui a escala e 1 mesmo com plano feito sobre mascara r8
   #   --normalizacao  reusa p2/p98 e media/desvio do dataset antigo (obrigatorio)
   ../Data/.venv/bin/python Data/scripts/datasets/gerar_dataset_refinado.py \
       --cena <pan> <mascara> 1 --saida ../Data/dados/datasets/wv_jatai_v5_novos \
       --posicoes ../Data/dados/datasets/_plans/wv_jatai_v5_posicoes.json \
-      --escala 8 --normalizacao ../Data/dados/datasets/wv_jatai_v4 \
-      --patch 512 --grade-nativa 1
+      --escala 1 --normalizacao ../Data/dados/datasets/wv_jatai_v4 \
+      --patch 512 --grade-nativa 1 --min-rotulo 0.9 --min-valido 0.9
 """
 
 import argparse
@@ -950,12 +952,13 @@ def plano_para_escolha(caminho, escala, c, par, LUT):
     P = par["patch"]
     minimo = float(par.get("min_rotulo") or 0.9)
     por_split = {s: [] for s in SPLITS}
-    descartes = {"fora": 0, "pan_invalida": 0, "pouco_rotulo": 0, "split_desconhecido": 0}
+    descartes = {"fora": 0, "pan_invalida": 0, "saturado": 0, "sem_textura": 0,
+                 "pouco_rotulo": 0, "split_desconhecido": 0}
     total = len(plano["posicoes"])
-    t0 = time.time()
+    t0 = time.monotonic()
     for n, pos in enumerate(plano["posicoes"], 1):
         if n % 500 == 0 or n == total:
-            print("[plano] conferindo %d/%d (%.0fs)" % (n, total, time.time() - t0),
+            print("[plano] conferindo %d/%d (%.0fs)" % (n, total, time.monotonic() - t0),
                   flush=True)
         s = pos.get("split")
         if s not in por_split:
@@ -971,6 +974,18 @@ def plano_para_escolha(caminho, escala, c, par, LUT):
         ok = c.valido(x, y, P, P)
         if float(ok.mean()) < float(par.get("min_valido") or 0.9):
             descartes["pan_invalida"] += 1
+            continue
+        # Branco saturado passa pelo valido() (o nodata e 0, preto) mas nao
+        # ensina nada, e a ordenacao por divergencia o traz para o topo do
+        # plano: onde a imagem e lisa o modelo preve qualquer coisa e discorda
+        # de 100% do mapa corrigido. ~2,5% do plano do WorldView cai aqui.
+        pan = ler(c.pan, x, y, P, P, c.W, c.H)
+        mu, sd = float(pan.mean()), float(pan.std())
+        if mu > 230 and sd < 12:
+            descartes["saturado"] += 1
+            continue
+        if sd < 6:
+            descartes["sem_textura"] += 1
             continue
         m = LUT[c.masc.ReadAsArray(x, y, P, P)]
         m[~ok] = 0
@@ -1083,8 +1098,9 @@ def main():
                          "em vez de recalcular; obrigatorio com --posicoes quando "
                          "os patches novos vao ser fundidos com um dataset antigo")
     ap.add_argument("--escala", type=int, default=1, metavar="F",
-                    help="fator entre a grade do plano e a do PAN; com --posicoes "
-                         "sobre mascara reduzida r8, use 8")
+                    help="fator entre a grade do plano e a do PAN. Normalmente 1: "
+                         "selecionar_patches_divergentes.py ja converte para a "
+                         "grade do sensor ao salvar o plano")
     ap.add_argument("--reusar-imagens", metavar="DATASET",
                     help="hardlink de patches identicos de dataset com as mesmas fontes e parametros de imagem")
     ap.add_argument("--simular", nargs="*", type=float, metavar="TETO",
@@ -1232,19 +1248,33 @@ def main():
                          c.stats["p2"], c.stats["p98"]), flush=True)
             else:
                 estatisticas(c, par, np.random.default_rng([par["seed"], i, 1]))
-        ocupado = None
-        if par.get("sem_repetir_terreno") and cenas:
-            ocupado = celulas_ocupadas(c, [x.masc_fonte for x in cenas], par["stride"], tmp)
-            if ocupado.any():
-                print("   terreno já rotulado por cena anterior: %.1f km² fora"
-                      % (ocupado.sum() * (par["stride"] * par["resolucao"]) ** 2 / 1e6), flush=True)
-        por_split, ncand, desc = candidatos_e_splits(
-            c, par, np.random.default_rng([par["seed"], i, 2]), ocupado, indice_cena=i)
-        print("   grade EPSG:%s %dx%d (%s) | posições candidatas %d (%d descartadas na fronteira "
-              "de split) -> %s" % (c.epsg, c.W, c.H, "reamostrada" if c.reamostrada else "nativa",
-                                   ncand, desc, {s: len(v) for s, v in por_split.items()}), flush=True)
-        cenas.append(c)
-        candidatos[c.nome] = por_split
+        if args.posicoes:
+            # com um plano explicito a varredura de candidatos nao serve para
+            # nada e custa caro: na grade nativa do WorldView (274176x293760,
+            # stride 64) sao bilhoes de posicoes avaliadas para serem jogadas
+            # fora em seguida
+            print("   grade EPSG:%s %dx%d (%s) | varredura de candidatos "
+                  "dispensada por --posicoes"
+                  % (c.epsg, c.W, c.H, "reamostrada" if c.reamostrada else "nativa"),
+                  flush=True)
+            cenas.append(c)
+            candidatos[c.nome] = {s: [] for s in SPLITS}
+            ncand, desc = 0, 0
+            por_split = candidatos[c.nome]
+        else:
+            ocupado = None
+            if par.get("sem_repetir_terreno") and cenas:
+                ocupado = celulas_ocupadas(c, [x.masc_fonte for x in cenas], par["stride"], tmp)
+                if ocupado.any():
+                    print("   terreno já rotulado por cena anterior: %.1f km² fora"
+                          % (ocupado.sum() * (par["stride"] * par["resolucao"]) ** 2 / 1e6), flush=True)
+            por_split, ncand, desc = candidatos_e_splits(
+                c, par, np.random.default_rng([par["seed"], i, 2]), ocupado, indice_cena=i)
+            print("   grade EPSG:%s %dx%d (%s) | posições candidatas %d (%d descartadas na fronteira "
+                  "de split) -> %s" % (c.epsg, c.W, c.H, "reamostrada" if c.reamostrada else "nativa",
+                                       ncand, desc, {s: len(v) for s, v in por_split.items()}), flush=True)
+            cenas.append(c)
+            candidatos[c.nome] = por_split
         spec["md5_mascara"] = c.entradas_mascara
         if c.tiles is not None:
             spec["tiles_refinados"] = c.tiles
