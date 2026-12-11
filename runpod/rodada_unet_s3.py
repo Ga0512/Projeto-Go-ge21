@@ -110,6 +110,10 @@ def main():
     ap.add_argument("--dataset", required=True)
     ap.add_argument("--nome", required=True)
     ap.add_argument("--arquitetura", dest="architecture", choices=["unet", "unetpp"], default="unetpp")
+    ap.add_argument("--base", type=int, default=32,
+                    help="canais do 1o nivel do encoder (default 32). Mais "
+                         "capacidade ajuda sobretudo a borda, que depende dos "
+                         "niveis rasos")
     ap.add_argument("--imagem", type=relativo,
                     help="raster da cena; dispensavel com --skip-inference")
     ap.add_argument("--imagem-chunks", action="store_true",
@@ -274,7 +278,7 @@ def main():
 
             treino = [PY, "-u", "unet_cnn/train.py", "--nome", a.nome,
                      "--dataset", "../Data/dados/datasets/" + a.dataset,
-                     "--arquitetura", a.architecture, "--base", "32",
+                     "--arquitetura", a.architecture, "--base", str(a.base),
                      "--lote", str(a.lote), "--lote-val", str(a.lote_val),
                      "--epocas", str(a.epocas), "--paciencia", str(a.paciencia),
                      "--aquecimento", str(a.aquecimento),
