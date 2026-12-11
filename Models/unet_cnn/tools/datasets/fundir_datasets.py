@@ -196,7 +196,7 @@ def main():
         por = {s: sum(1 for l in d["linhas"] if l["split"] == s) for s in SPLITS}
         print("[origem] %-46s %5d  %s" % (d["raiz"].name, len(d["linhas"]), por),
               flush=True)
-    bandas, patch, norma = conferir(fontes, args.manter_base)
+    bandas, patch, norma = conferir(fontes, a.manter_base)
 
     total = {s: 0 for s in SPLITS}
     for d in fontes:
