@@ -218,13 +218,88 @@ def write_patch(path, array, gt, projection, mask=False):
     ds = None
 
 
+def carregar_plano(caminho, image, mask, normalizacao=None):
+    """Transforma um plano de posicoes no mesmo formato que select() devolve.
+
+    O plano vem de selecionar_patches_divergentes.py e traz x, y e split por
+    posicao. Aqui cada posicao e RECONFERIDA contra o mosaico e a mascara que
+    serao realmente gravados -- o plano pode ter sido feito sobre uma grade
+    reduzida ou sobre outra mascara, e so o que passa nesta conferencia entra.
+    """
+    plano = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    chosen = {s: [] for s in SPLITS}
+    descartes = {"fora": 0, "banda_zero": 0, "pouco_rotulo": 0, "codigo": 0}
+    posicoes = plano["posicoes"]
+    for i, pos in enumerate(posicoes, 1):
+        x, y, split = int(pos["x"]), int(pos["y"]), pos["split"]
+        if split not in chosen:
+            raise ValueError("split desconhecido no plano: %s" % split)
+        if x < 0 or y < 0 or x + P > image.RasterXSize or y + P > image.RasterYSize:
+            descartes["fora"] += 1
+            continue
+        z = image.ReadAsArray(x, y, P, P)
+        if np.any(z == 0):            # zero em qualquer banda = nodata
+            descartes["banda_zero"] += 1
+            continue
+        m = mask.ReadAsArray(x, y, P, P)
+        if np.any((m != 0) & ~np.isin(m, [3, 15, 33])):
+            descartes["codigo"] += 1
+            continue
+        vc = int((m == 3).sum())
+        nc = int((m == 15).sum())
+        ac = int((m == 33).sum())
+        if vc + nc + ac < MIN_LABEL * P * P:
+            descartes["pouco_rotulo"] += 1
+            continue
+        chosen[split].append((y, x, vc, nc, ac, "plano"))
+        if i % 500 == 0:
+            print("[plano] conferidas %d/%d" % (i, len(posicoes)), flush=True)
+    for s in SPLITS:
+        chosen[s] = sorted(chosen[s])
+    print("[plano] %d posicoes -> %d aceitas | descartes: %s"
+          % (len(posicoes), sum(len(v) for v in chosen.values()), descartes),
+          flush=True)
+    if not any(chosen.values()):
+        raise ValueError("nenhuma posicao do plano sobreviveu a conferencia")
+    return chosen, plano
+
+
+def normalizacao_de(caminho):
+    """Media e desvio de um receita.json ja existente.
+
+    Reusar e obrigatorio ao ampliar um dataset: se os patches novos forem
+    normalizados por estatistica propria, as duas metades ficam em escalas
+    diferentes e o treino degrada sem erro nenhum.
+    """
+    r = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    n = r["normalizacao"]
+    media = np.array([n["media"][b] for b in BANDS], np.float64)
+    desvio = np.array([n["desvio"][b] for b in BANDS], np.float64)
+    print("[normalizacao] reusada de %s" % caminho, flush=True)
+    return media, desvio
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--simular", action="store_true")
     parser.add_argument("--saida", type=Path,
                         default=ROOT / "datasets/spot5_jatai_v28_7b_v1v2")
+    parser.add_argument("--posicoes", type=Path, default=None,
+                        help="plano de selecionar_patches_divergentes.py. Com "
+                             "ele, a amostragem v1+v2 e os alvos de cota sao "
+                             "ignorados e so as posicoes do plano sao cortadas.")
+    parser.add_argument("--mascara", type=Path, default=None,
+                        help="mascara de rotulos alternativa (ex.: a "
+                             "classificacao corrigida). Padrao: amostragem v1+v2.")
+    parser.add_argument("--normalizacao", type=Path, default=None,
+                        help="receita.json de onde reusar media/desvio. "
+                             "Obrigatorio ao ampliar um dataset existente.")
     args = parser.parse_args()
-    image, old_mask = gdal.Open(str(IMAGE)), gdal.Open(str(MASK))
+    if args.posicoes and not args.normalizacao:
+        parser.error("--posicoes exige --normalizacao: patches novos com "
+                     "estatistica propria nao se misturam com os antigos")
+    caminho_mascara = args.mascara or MASK
+    image, old_mask = gdal.Open(str(IMAGE)), gdal.Open(str(caminho_mascara))
     if image is None or old_mask is None:
         raise FileNotFoundError("Mosaico ou mascara v1+v2 ausente")
     if image.RasterCount != 7:
@@ -238,10 +313,17 @@ def main():
                      srcNodata=0, dstNodata=0)
     if mask is None:
         raise RuntimeError("Falhou a reprojecao da mascara")
-    regions = transform_regions(json.loads(OLD_REGIONS.read_text()), old_mask, image)
-    print(f"[grade] {image.RasterXSize}x{image.RasterYSize} | {len(regions)} regioes", flush=True)
-    pools = candidates(image, mask, regions)
-    chosen = select(pools)
+    plano = None
+    if args.posicoes:
+        regions = []
+        print(f"[grade] {image.RasterXSize}x{image.RasterYSize} | plano: {args.posicoes}",
+              flush=True)
+        chosen, plano = carregar_plano(args.posicoes, image, mask)
+    else:
+        regions = transform_regions(json.loads(OLD_REGIONS.read_text()), old_mask, image)
+        print(f"[grade] {image.RasterXSize}x{image.RasterYSize} | {len(regions)} regioes", flush=True)
+        pools = candidates(image, mask, regions)
+        chosen = select(pools)
     distribution = summary(chosen)
     print(json.dumps(distribution, ensure_ascii=False, indent=2), flush=True)
     if args.simular:
@@ -251,7 +333,10 @@ def main():
         raise FileExistsError(f"Dataset nao vazio: {output}")
     for subdir in ("images", "masks", "splits"):
         (output / subdir).mkdir(parents=True, exist_ok=True)
-    mean, std = image_stats(image, chosen)
+    if args.normalizacao:
+        mean, std = normalizacao_de(args.normalizacao)
+    else:
+        mean, std = image_stats(image, chosen)
     print("[normalizacao]", dict(zip(BANDS, zip(mean.round(4).tolist(), std.round(4).tolist()))), flush=True)
     rows = []
     for split in SPLITS:
@@ -286,17 +371,26 @@ def main():
     recipe = {"script": "Models/unet_cnn/tools/datasets/gerar_jatai_spot5_v1v2_7b.py",
               "gerado_em": dt.datetime.now().isoformat(timespec="seconds"),
               "bandas": BANDS, "mascara": "v1+v2; codigos 3/15/33, 0 sem rotulo",
-              "fontes": {"imagem": str(IMAGE), "mascara": str(MASK),
+              "fontes": {"imagem": str(IMAGE), "mascara": str(caminho_mascara),
                          "split_original": str(OLD_REGIONS),
-                         "sha256_mascara": checksum(MASK),
-                         "sha256_split_original": checksum(OLD_REGIONS)},
+                         "sha256_mascara": checksum(Path(caminho_mascara)),
+                         "sha256_split_original": checksum(OLD_REGIONS),
+                         "plano": str(args.posicoes) if args.posicoes else None,
+                         "sha256_plano": (checksum(args.posicoes)
+                                          if args.posicoes else None),
+                         "normalizacao_reusada_de": (str(args.normalizacao)
+                                                     if args.normalizacao else None)},
               "parametros": {"patch": P, "stride": STEP, "min_rotulo": MIN_LABEL,
+                             "plano_parametros": (plano.get("parametros")
+                                                  if plano else None),
                              "min_valido": 1.0, "max_sobreposicao": MAX_OVERLAP,
                              "zona_morta_m": 320, "seed": SEED, "cota": TARGET,
                              "split_validacao": sorted(VAL), "split_teste": sorted(TEST),
                              "seleção": "agua_primeiro; veg_primeiro_treino_validacao; alvo_30pct_veg_teste",
                              "image_dtype": "float16"},
-              "normalizacao": {"metodo": "zscore_amostra_treino_256_patches",
+              "normalizacao": {"metodo": ("reusada:" + str(args.normalizacao)
+                                          if args.normalizacao else
+                                          "zscore_amostra_treino_256_patches"),
                                 "media": dict(zip(BANDS, mean.tolist())),
                                 "desvio": dict(zip(BANDS, std.tolist()))},
               "resultado": {"total_por_split": {s: distribution[s]["patches"] for s in SPLITS},
