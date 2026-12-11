@@ -164,10 +164,23 @@ def resolucao(fonte, bandas):
 
 
 def ligar(origem, destino):
-    """Hard link; copia se os arquivos estiverem em volumes diferentes."""
+    """Hard link, senao link simbolico, e so em ultimo caso copia.
+
+    O volume de rede do RunPod (MooseFS) recusa os.link, e cair direto na
+    copia estourou a cota de 100 GB ao fundir 12 GB + 21 GB de patches. O
+    link simbolico resolve sem ocupar espaco; a contrapartida e que o
+    dataset fundido deixa de ser autossuficiente: apagar uma origem o quebra,
+    enquanto o hard link sobreviveria. Por isso a ordem e esta, e o modo
+    usado e informado no fim da fusao.
+    """
     try:
         os.link(origem, destino)
         return "link"
+    except OSError:
+        pass
+    try:
+        os.symlink(os.path.realpath(origem), destino)
+        return "simbolico"
     except OSError:
         shutil.copy2(origem, destino)
         return "copia"
