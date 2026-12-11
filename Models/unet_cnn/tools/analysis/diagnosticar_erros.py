@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
-"""Diagnostica a classe Nao vegetacao de um run, sem retreinar.
+"""Diagnostica uma classe de um run, sem retreinar.
 
 Mede falsos positivos/negativos por patch, sua distancia ao contorno rotulado
 e uma grade de limiares na validacao. O limiar escolhido na validacao e aplicado
 uma unica vez ao teste. Salva JSON, CSV e mosaico dos piores patches no run.
 
+A distancia ao contorno e a parte que responde "o erro e de fronteira ou de
+mancha": se quase todo o erro cai dentro de poucos pixels do contorno rotulado,
+o teto e a precisao da anotacao e peso de classe nao resolve.
+
 Uso (no WSL, a partir de Models/):
   ../Data/.venv/bin/python unet_cnn/tools/analysis/diagnosticar_erros.py \
       --nome unetpp_spot5_colinas_v28 \
       --dataset ../Data/dados/datasets/spot5_colinas_v28 --lote 4
+  # a classe Vegetacao em vez da padrao (Nao vegetacao):
+  ../Data/.venv/bin/python unet_cnn/tools/analysis/diagnosticar_erros.py \
+      --nome unetpp_wv_jatai_v5 --classe 0 \
+      --dataset ../Data/dados/datasets/wv_jatai_v5 --lote 4
 """
 
 import sys
@@ -36,15 +44,15 @@ RAIOS = (5, 15, 30)
 CORES = np.array([[31, 141, 73], [237, 222, 142], [37, 50, 228]], np.uint8)
 
 
-def metricas(cm):
+def metricas(cm, alvo=1):
     tp = np.diag(cm).astype(np.float64)
     ref, pred = cm.sum(1), cm.sum(0)
     iou = tp / np.maximum(1, ref + pred - tp)
     return {
         "miou": float(iou.mean()),
         "iou": iou.tolist(),
-        "precisao_nao_veg": float(tp[1] / max(1, pred[1])),
-        "recall_nao_veg": float(tp[1] / max(1, ref[1])),
+        "precisao_alvo": float(tp[alvo] / max(1, pred[alvo])),
+        "recall_alvo": float(tp[alvo] / max(1, ref[alvo])),
         "confusao": cm.tolist(),
     }
 
@@ -55,7 +63,8 @@ def matriz(y, pred):
                        minlength=9).reshape(3, 3)
 
 
-def analisar_split(modelo, dataset, split, lote, dev, limiares, linhas=None):
+def analisar_split(modelo, dataset, split, lote, dev, limiares, linhas=None,
+                   alvo=1):
     nomes = dados.ler_split(dataset, split)
     cms = {limiar: np.zeros((3, 3), np.int64) for limiar in limiares}
     bordas = {r: {"fp_perto": 0, "fn_perto": 0} for r in RAIOS}
@@ -68,39 +77,41 @@ def analisar_split(modelo, dataset, split, lote, dev, limiares, linhas=None):
         x = torch.from_numpy(imgs).to(dev)
         with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
             logits = modelo(x.float()).float()
-            probs = logits.softmax(1)[:, 1]
-            outros = torch.where(logits[:, 0] >= logits[:, 2], 0, 2)
-            margem = logits[:, 1] - torch.maximum(logits[:, 0], logits[:, 2])
+            # limiar sobre a margem do alvo contra a melhor das outras duas
+            resto = [c for c in range(3) if c != alvo]
+            probs = logits.softmax(1)[:, alvo]
+            outros = torch.where(logits[:, resto[0]] >= logits[:, resto[1]],
+                                 resto[0], resto[1])
+            margem = logits[:, alvo] - torch.maximum(logits[:, resto[0]],
+                                                     logits[:, resto[1]])
         m = margem.cpu().numpy()
         o = outros.cpu().numpy().astype(np.uint8)
         p = probs.cpu().numpy()
         for limiar in limiares:
-            pred = np.where(m >= limiar, 1, o).astype(np.uint8)
+            pred = np.where(m >= limiar, alvo, o).astype(np.uint8)
             cms[limiar] += matriz(ys, pred)
             if limiar != 0.0 or linhas is None:
                 continue
             for k, nome in enumerate(bloco):
                 y, z = ys[k], pred[k]
                 valido = y != dados.IGNORE
-                fp = valido & (y != 1) & (z == 1)
-                fn = valido & (y == 1) & (z != 1)
-                tp = valido & (y == 1) & (z == 1)
+                fp = valido & (y != alvo) & (z == alvo)
+                fn = valido & (y == alvo) & (z != alvo)
+                tp = valido & (y == alvo) & (z == alvo)
                 nfp, nfn, ntp = int(fp.sum()), int(fn.sum()), int(tp.sum())
                 fp_total += nfp
                 fn_total += nfn
                 fp_confianca += float(p[k][fp].sum())
                 fn_confianca += float(p[k][fn].sum())
-                frac_veg = float(((y == 0) & valido).sum() / max(1, valido.sum()))
-                frac_nv = float(((y == 1) & valido).sum() / max(1, valido.sum()))
                 linhas.append({"patch": nome, "pixels_validos": int(valido.sum()),
-                               "frac_veg": frac_veg, "frac_nao_veg": frac_nv,
-                               "tp_nao_veg": ntp, "fp_nao_veg": nfp,
-                               "fn_nao_veg": nfn,
-                               "iou_nao_veg": ntp / max(1, ntp + nfp + nfn)})
-                gt_nv = y == 1
-                dist_fp = (distance_transform_edt(~gt_nv) if gt_nv.any()
+                               "frac_alvo": float(((y == alvo) & valido).sum()
+                                                  / max(1, valido.sum())),
+                               "tp_alvo": ntp, "fp_alvo": nfp, "fn_alvo": nfn,
+                               "iou_alvo": ntp / max(1, ntp + nfp + nfn)})
+                gt = y == alvo
+                dist_fp = (distance_transform_edt(~gt) if gt.any()
                            else np.full(y.shape, np.inf))
-                dist_fn = (distance_transform_edt(gt_nv) if (~gt_nv).any()
+                dist_fn = (distance_transform_edt(gt) if (~gt).any()
                            else np.full(y.shape, np.inf))
                 for r in RAIOS:
                     bordas[r]["fp_perto"] += int((fp & (dist_fp <= r)).sum())
@@ -112,19 +123,21 @@ def analisar_split(modelo, dataset, split, lote, dev, limiares, linhas=None):
     extra = None
     if linhas is not None:
         extra = {"fp_total": fp_total, "fn_total": fn_total,
-                 "prob_nao_veg_media_fp": fp_confianca / max(1, fp_total),
-                 "prob_nao_veg_media_fn": fn_confianca / max(1, fn_total),
+                 "prob_alvo_media_fp": fp_confianca / max(1, fp_total),
+                 "prob_alvo_media_fn": fn_confianca / max(1, fn_total),
                  "bordas": {str(r): {"fp_perto_frac": v["fp_perto"] / max(1, fp_total),
                                       "fn_perto_frac": v["fn_perto"] / max(1, fn_total)}
                             for r, v in bordas.items()}}
     return cms, extra
 
 
-def visualizar(modelo, dataset, linhas, saida, dev):
-    top_fp = sorted(linhas, key=lambda x: x["fp_nao_veg"], reverse=True)[:4]
-    top_fn = sorted(linhas, key=lambda x: x["fn_nao_veg"], reverse=True)[:4]
+def visualizar(modelo, dataset, linhas, saida, dev, alvo=1):
+    top_fp = sorted(linhas, key=lambda x: x["fp_alvo"], reverse=True)[:4]
+    top_fn = sorted(linhas, key=lambda x: x["fn_alvo"], reverse=True)[:4]
     escolhidos = list(dict.fromkeys(r["patch"] for r in top_fp + top_fn))
-    tela = Image.new("RGB", (4 * 256, len(escolhidos) * 282), "white")
+    # o patch do WorldView tem 512 px, nao os 256 do SPOT: le o tamanho real
+    P = dados.carregar(dataset, escolhidos[:1])[1].shape[-1]
+    tela = Image.new("RGB", (4 * P, len(escolhidos) * (P + 26)), "white")
     d = ImageDraw.Draw(tela)
     for i, nome in enumerate(escolhidos):
         imgs, ys = dados.carregar(dataset, [nome])
@@ -142,15 +155,15 @@ def visualizar(modelo, dataset, linhas, saida, dev):
         pr_rgb[y == dados.IGNORE] = (30, 30, 30)
         erro = np.full((*y.shape, 3), 230, np.uint8)
         erro[y == dados.IGNORE] = (30, 30, 30)
-        erro[(y != 1) & (pred == 1) & (y != dados.IGNORE)] = (190, 0, 190)
-        erro[(y == 1) & (pred != 1)] = (255, 100, 0)
-        erro[(y != pred) & (y != 1) & (pred != 1) & (y != dados.IGNORE)] = (255, 0, 0)
-        ypos = i * 282
+        erro[(y != alvo) & (pred == alvo) & (y != dados.IGNORE)] = (190, 0, 190)
+        erro[(y == alvo) & (pred != alvo)] = (255, 100, 0)
+        erro[(y != pred) & (y != alvo) & (pred != alvo)
+             & (y != dados.IGNORE)] = (255, 0, 0)
+        ypos = i * (P + 26)
         for j, (rotulo, arr) in enumerate(zip(("PAN", "Rotulo", "Predicao", "Erro"),
                                              (pan_rgb, gt_rgb, pr_rgb, erro))):
-            tela.paste(Image.fromarray(arr), (j * 256, ypos + 26))
-            d.text((j * 256 + 4, ypos + 4), rotulo, fill="black")
-        d.text((4, ypos + 267), nome, fill="black")
+            tela.paste(Image.fromarray(arr), (j * P, ypos + 26))
+            d.text((j * P + 4, ypos + 4), "%s  %s" % (rotulo, nome), fill="black")
     tela.save(saida)
 
 
@@ -159,6 +172,9 @@ def main():
     ap.add_argument("--nome", required=True)
     ap.add_argument("--dataset", required=True)
     ap.add_argument("--lote", type=int, default=4)
+    ap.add_argument("--classe", type=int, default=1, choices=(0, 1, 2),
+                    help="indice da classe diagnosticada: 0 Vegetacao, "
+                         "1 Nao vegetacao (padrao), 2 Agua")
     args = ap.parse_args()
     dados.configurar(args.dataset)
     if dados.N_CLASSES != 3:
@@ -168,44 +184,51 @@ def main():
     ck = torch.load(os.path.join(run, "modelo_melhor.pth"), map_location="cpu",
                     weights_only=False)
     modelo = model_from_checkpoint(ck, 3).to(dev).eval()
-    saida = os.path.join(run, "diagnostico_erros")
+    alvo = args.classe
+    nome_alvo = dados.CLASS_NOMES[alvo]
+    # uma pasta por classe: diagnosticar duas no mesmo run nao se sobrescreve
+    saida = os.path.join(run, "diagnostico_erros_c%d" % alvo)
     os.makedirs(saida, exist_ok=True)
+    print("[alvo] classe %d (%s)" % (alvo, nome_alvo), flush=True)
     print("[validacao] medindo limiares", flush=True)
-    val, _ = analisar_split(modelo, args.dataset, "validacao", args.lote, dev, LIMIARES)
-    escolhido = max(LIMIARES, key=lambda t: (metricas(val[t])["miou"], -abs(t)))
+    val, _ = analisar_split(modelo, args.dataset, "validacao", args.lote, dev,
+                            LIMIARES, alvo=alvo)
+    escolhido = max(LIMIARES, key=lambda t: (metricas(val[t], alvo)["miou"], -abs(t)))
     with open(os.path.join(saida, "limiares_validacao.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(("limiar_logit", "miou", "iou_nao_veg", "precisao_nao_veg",
-                    "recall_nao_veg"))
+        w.writerow(("limiar_logit", "miou", "iou_alvo", "precisao_alvo",
+                    "recall_alvo"))
         for t in LIMIARES:
-            m = metricas(val[t])
-            w.writerow((t, m["miou"], m["iou"][1], m["precisao_nao_veg"],
-                        m["recall_nao_veg"]))
+            m = metricas(val[t], alvo)
+            w.writerow((t, m["miou"], m["iou"][alvo], m["precisao_alvo"],
+                        m["recall_alvo"]))
     print("[validacao] melhor limiar %.2f | mIoU %.4f (base %.4f)" %
-          (escolhido, metricas(val[escolhido])["miou"], metricas(val[0.0])["miou"]),
-          flush=True)
+          (escolhido, metricas(val[escolhido], alvo)["miou"],
+           metricas(val[0.0], alvo)["miou"]), flush=True)
     linhas = []
     print("[teste] base e limiar selecionado; erros por patch", flush=True)
     test, extra = analisar_split(modelo, args.dataset, "teste", args.lote, dev,
-                                 sorted(set((0.0, escolhido))), linhas)
+                                 sorted(set((0.0, escolhido))), linhas, alvo=alvo)
     with open(os.path.join(saida, "erros_patches_teste.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(linhas[0]))
         w.writeheader()
         w.writerows(linhas)
     rel = {"dataset": os.path.abspath(args.dataset), "run": args.nome,
+           "classe": alvo, "classe_nome": nome_alvo,
            "epoca_modelo": ck.get("epoca"), "limiar_escolhido_validacao": escolhido,
-           "validacao_base": metricas(val[0.0]),
-           "validacao_escolhido": metricas(val[escolhido]),
-           "teste_base": metricas(test[0.0]),
-           "teste_escolhido": metricas(test[escolhido]),
+           "validacao_base": metricas(val[0.0], alvo),
+           "validacao_escolhido": metricas(val[escolhido], alvo),
+           "teste_base": metricas(test[0.0], alvo),
+           "teste_escolhido": metricas(test[escolhido], alvo),
            "teste_erros": extra,
-           "teste_patches_sem_nv_com_fp": sum(r["frac_nao_veg"] == 0 and r["fp_nao_veg"] > 0
-                                           for r in linhas),
-           "teste_top_fp": sorted(linhas, key=lambda x: x["fp_nao_veg"], reverse=True)[:10],
-           "teste_top_fn": sorted(linhas, key=lambda x: x["fn_nao_veg"], reverse=True)[:10]}
+           "teste_patches_sem_alvo_com_fp": sum(r["frac_alvo"] == 0 and r["fp_alvo"] > 0
+                                                for r in linhas),
+           "teste_top_fp": sorted(linhas, key=lambda x: x["fp_alvo"], reverse=True)[:10],
+           "teste_top_fn": sorted(linhas, key=lambda x: x["fn_alvo"], reverse=True)[:10]}
     with open(os.path.join(saida, "resumo.json"), "w", encoding="utf-8") as f:
         json.dump(rel, f, indent=2, ensure_ascii=False)
-    visualizar(modelo, args.dataset, linhas, os.path.join(saida, "piores_patches.png"), dev)
+    visualizar(modelo, args.dataset, linhas,
+               os.path.join(saida, "piores_patches.png"), dev, alvo=alvo)
     print("[feito] %s | mIoU teste %.4f -> %.4f" %
           (saida, rel["teste_base"]["miou"], rel["teste_escolhido"]["miou"]),
           flush=True)
