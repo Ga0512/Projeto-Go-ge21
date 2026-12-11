@@ -372,9 +372,13 @@ def main():
               "gerado_em": dt.datetime.now().isoformat(timespec="seconds"),
               "bandas": BANDS, "mascara": "v1+v2; codigos 3/15/33, 0 sem rotulo",
               "fontes": {"imagem": str(IMAGE), "mascara": str(caminho_mascara),
-                         "split_original": str(OLD_REGIONS),
                          "sha256_mascara": checksum(Path(caminho_mascara)),
-                         "sha256_split_original": checksum(OLD_REGIONS),
+                         # No modo --posicoes o split vem do plano, nao do
+                         # arquivo de regioes -- que nem precisa existir.
+                         "split_original": (None if args.posicoes
+                                            else str(OLD_REGIONS)),
+                         "sha256_split_original": (None if args.posicoes
+                                                   else checksum(OLD_REGIONS)),
                          "plano": str(args.posicoes) if args.posicoes else None,
                          "sha256_plano": (checksum(args.posicoes)
                                           if args.posicoes else None),
