@@ -16,12 +16,38 @@ import hashlib
 import json
 import os
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+import threading
+import time
 from pathlib import Path
 
 from subir import cliente
 
 
 BLOCK = 16 * 1024 * 1024
+
+
+class Limitador:
+    """Segura o envio para nao saturar a conexao de quem esta usando a maquina.
+
+    Mede o que ja foi enviado e dorme o tanto que faltar para a media ficar na
+    taxa pedida. Limite <= 0 nao limita nada.
+    """
+
+    def __init__(self, mbs):
+        self.taxa = float(mbs) * 1024 * 1024
+        self.inicio = time.monotonic()
+        self.bytes = 0
+        self.trava = threading.Lock()
+
+    def consumir(self, n):
+        if self.taxa <= 0:
+            return
+        with self.trava:
+            self.bytes += n
+            devido = self.bytes / self.taxa
+            atraso = devido - (time.monotonic() - self.inicio)
+        if atraso > 0:
+            time.sleep(atraso)
 
 
 def part_key(key, index):
@@ -43,7 +69,7 @@ def remote_parts(cli, bucket, key):
         token = page["NextContinuationToken"]
 
 
-def enviar_chunks(cli, bucket, source, key):
+def enviar_chunks(cli, bucket, source, key, mbs=0, workers=4):
     source = Path(source)
     if not source.is_file():
         raise FileNotFoundError(source)
@@ -52,11 +78,14 @@ def enviar_chunks(cli, bucket, source, key):
     pending = set()
     total = uploaded = skipped = 0
 
+    limite = Limitador(mbs)
+
     def put(k, data):
+        limite.consumir(len(data))
         cli.put_object(Bucket=bucket, Key=k, Body=data, ContentLength=len(data))
         return len(data)
 
-    with ThreadPoolExecutor(max_workers=4) as pool, source.open("rb") as f:
+    with ThreadPoolExecutor(max_workers=workers) as pool, source.open("rb") as f:
         index = 0
         while True:
             data = f.read(BLOCK)
@@ -136,10 +165,18 @@ def main():
     ap.add_argument("--chave", required=True)
     ap.add_argument("--volume", required=True)
     ap.add_argument("--datacenter", required=True)
+    ap.add_argument("--mbs", type=float, default=0,
+                    help="limite de envio em MB/s (0 = sem limite). Com a "
+                         "maquina em uso, 1 a 2 costuma manter a conexao "
+                         "utilizavel. A transferencia e retomavel: pare e "
+                         "rode de novo que ele pula os blocos ja enviados.")
+    ap.add_argument("--workers", type=int, default=4,
+                    help="blocos simultaneos; baixe junto com --mbs")
     args = ap.parse_args()
     cli = cliente(args.datacenter)
     if args.action == "enviar":
-        enviar_chunks(cli, args.volume, args.arquivo, args.chave)
+        enviar_chunks(cli, args.volume, args.arquivo, args.chave,
+                      mbs=args.mbs, workers=args.workers)
     else:
         baixar_chunks(cli, args.volume, args.chave, args.arquivo)
 
