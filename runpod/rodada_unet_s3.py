@@ -165,6 +165,8 @@ def main():
                     metavar=("VEG", "NAO_VEG", "AGUA"))
     ap.add_argument("--borda-raio", type=int, default=0)
     ap.add_argument("--borda-alfa", type=float, default=0.0)
+    ap.add_argument("--focal-gamma", type=float, default=0.0,
+                    help="repassa a train.py: fator focal (1-pt)^gamma na CE")
     ap.add_argument("--sampling-water-weight", type=float, default=1.0)
     ap.add_argument("--sampling-veg-weight", type=float, default=1.0)
     ap.add_argument("--skip-inference", action="store_true",
@@ -316,6 +318,8 @@ def main():
             if a.borda_raio and a.borda_alfa:
                 treino += ["--borda-raio", str(a.borda_raio),
                            "--borda-alfa", str(a.borda_alfa)]
+            if a.focal_gamma:
+                treino += ["--focal-gamma", str(a.focal_gamma)]
             if a.sampling_water_weight != 1 or a.sampling_veg_weight != 1:
                 treino += ["--sampling-water-weight", str(a.sampling_water_weight),
                            "--sampling-veg-weight", str(a.sampling_veg_weight)]
