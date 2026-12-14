@@ -384,6 +384,12 @@ def main():
     ap.add_argument("--cena", default=None,
                     help="cena do receita.json cujas estatisticas usar (padrao: pelo caminho "
                          "da imagem)")
+    ap.add_argument("--cena-estatisticas", default=None,
+                    help="usa as estatisticas (p2/p98, media/desvio) desta cena do "
+                         "receita.json em vez das de --cena. Para rodar uma cena nova, "
+                         "nao presente na receita, reaproveitando as estatisticas de uma "
+                         "cena existente do mesmo sensor e radiometria. --cena segue "
+                         "nomeando a saida.")
     ap.add_argument("--texturas", default=None,
                     help="sufixo dos GeoTIFFs de textura ao lado do PAN, p.ex. '_v18' usa "
                          "<pan>_glcm_v18.tif e <pan>_rugosidade_v18.tif em vez de recalcular. "
@@ -555,7 +561,11 @@ def main():
         print("[cena] %s | %dx%d = %.1f Mpx | z-score de %d bandas"
               % (nome_cena, W, H, W * H / 1e6, canais_entrada), flush=True)
     else:
-        st = estatisticas_cena(receita, dataset, nome_cena)
+        cena_stats = args.cena_estatisticas or nome_cena
+        st = estatisticas_cena(receita, dataset, cena_stats)
+        if args.cena_estatisticas:
+            print("[cena] %s | estatisticas emprestadas de %s"
+                  % (nome_cena, cena_stats), flush=True)
         print("[cena] %s | %dx%d = %.1f Mpx | estatisticas do receita (p2=%.1f p98=%.1f)"
               % (nome_cena, W, H, W * H / 1e6, st["p2"], st["p98"]), flush=True)
 

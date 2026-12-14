@@ -144,6 +144,10 @@ def main():
     ap.add_argument("--ndvi-std-zscore", type=relativo,
                     help="raster antigo de NDVI_stdDev em z-score que substitui a 7a banda")
     ap.add_argument("--cena", required=True)
+    ap.add_argument("--cena-estatisticas", default=None,
+                    help="repassa a inferencia_cena.py: usa as estatisticas desta "
+                         "cena do receita em vez das de --cena (cena nova sem "
+                         "estatisticas proprias, ver inferencia_cena.py)")
     ap.add_argument("--volume", default=os.environ.get("RUNPOD_VOLUME_ID"))
     ap.add_argument("--datacenter", default=os.environ.get("RUNPOD_DATACENTER"))
     ap.add_argument("--lote", type=int, default=20)
@@ -368,6 +372,8 @@ def main():
             base_infer.append("--multiband")
         else:
             base_infer += ["--ndvi-temporal", str(RAIZ / a.ndvi), "--texturas-gpu"]
+        if a.cena_estatisticas:
+            base_infer += ["--cena-estatisticas", a.cena_estatisticas]
         if a.ndvi_std_zscore:
             base_infer += ["--ndvi-std-zscore", str(RAIZ / a.ndvi_std_zscore)]
         if not (piloto / "classes.tif").is_file():
