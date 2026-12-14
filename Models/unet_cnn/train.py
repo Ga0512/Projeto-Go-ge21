@@ -42,6 +42,7 @@ IGN = dados.IGNORE
 PESO = None          # peso por classe na CE (--peso-classe); None = sem peso
 BORDA_RAIO = 0       # --borda-raio: faixa (px) ao redor da fronteira entre classes
 BORDA_ALFA = 0.0     # --borda-alfa: peso extra da CE nessa faixa
+FOCAL_GAMMA = 0.0    # --focal-gamma: expoente do fator focal (1-pt)^gamma; 0 = sem focal
 
 
 def c_livre_gb():
@@ -306,16 +307,26 @@ def perda(logits, y):
     decisão por pixel é a CE; é nela que o peso tem efeito.
     """
     logits = logits.float()
-    if BORDA_ALFA > 0:
-        # Olhando os recortes ampliados: o erro nao e imprecisao do traco, e
-        # VEGETACAO ESPARSA (cerrado ralo) na transicao entre dossel fechado e
-        # campo aberto -- uma faixa de ~30 m que o modelo chama de nao
-        # vegetacao inteira. Ela e 5,7% dos pixels e carrega quase todo o erro
-        # (acerto 50% junto a fronteira contra 98,8% no interior), entao sem
-        # peso o gradiente e dominado por pixel que o modelo ja acerta.
+    if BORDA_ALFA > 0 or FOCAL_GAMMA > 0:
+        # Dois pesos por pixel, multiplicativos, sobre a CE:
+        #  - BORDA_ALFA: pesa a faixa ao redor da fronteira. Olhando os recortes
+        #    ampliados, parte do erro e VEGETACAO ESPARSA (cerrado ralo) na
+        #    transicao entre dossel fechado e campo aberto.
+        #  - FOCAL_GAMMA: (1-pt)^gamma, pesa o pixel em que o modelo erra COM
+        #    CONFIANCA. O diagnostico mostrou que o grosso do erro e confusao
+        #    Floresta<->Pastagem em blocos inteiros, com prob media 0,77 no FP e
+        #    0,22 no FN -- e as features ja separam as duas a AUC 0,86, ou seja o
+        #    modelo esta abaixo do teto delas. Focal empurra o gradiente para
+        #    esses casos dificeis em vez do pixel facil que ele ja acerta.
         pp = F.cross_entropy(logits, y, weight=PESO, ignore_index=IGN,
                              reduction="none")
-        w = 1.0 + BORDA_ALFA * faixa_fronteira(y, BORDA_RAIO).float()
+        w = torch.ones_like(pp)
+        if FOCAL_GAMMA > 0:
+            yy = torch.where(y == IGN, 0, y)
+            pt = logits.softmax(1).gather(1, yy[:, None]).squeeze(1).clamp(1e-6, 1.0)
+            w = w * (1.0 - pt).pow(FOCAL_GAMMA)
+        if BORDA_ALFA > 0:
+            w = w * (1.0 + BORDA_ALFA * faixa_fronteira(y, BORDA_RAIO).float())
         w = w * (y != IGN).float()
         ce = (pp * w).sum() / w.sum().clamp_min(1.0)
     else:
@@ -533,6 +544,11 @@ def main():
                     help="peso extra da CE na faixa de fronteira. 0 desliga "
                          "(padrao). 3 a 5 e um ponto de partida; alto demais "
                          "ensina a rede a copiar a imprecisao do rotulo.")
+    ap.add_argument("--focal-gamma", type=float, default=0.0, metavar="G",
+                    help="fator focal (1-pt)^gamma na CE: pesa o pixel em que o "
+                         "modelo erra com confianca (confusao Floresta<->Pasto "
+                         "em bloco). 0 desliga (padrao); 1 a 2 e o usual. "
+                         "Combina com --borda-alfa (pesos multiplicativos).")
     ap.add_argument("--escala-jitter", type=float, default=0.0, metavar="S",
                     help="recorta 1/s do patch (s em [1,1+S]) e reamostra de "
                          "volta: a rede ve as feicoes em tamanhos variados. "
@@ -597,7 +613,7 @@ def main():
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.backends.cudnn.allow_tf32 = True
     torch.manual_seed(args.seed)
-    global PESO, BORDA_RAIO, BORDA_ALFA
+    global PESO, BORDA_RAIO, BORDA_ALFA, FOCAL_GAMMA
     rng = np.random.default_rng(args.seed)
     saida = os.path.join(BASE, "runs", args.nome)
     os.makedirs(os.path.join(saida, "visualizacao"), exist_ok=True)
@@ -638,6 +654,7 @@ def main():
                   "--base, ou use um dataset com menos patches.", flush=True)
 
     BORDA_RAIO, BORDA_ALFA = args.borda_raio, args.borda_alfa
+    FOCAL_GAMMA = args.focal_gamma
     faixa_val = None
     if args.borda_raio > 0:
         # calculada UMA vez: a fronteira vem do rotulo, que nao muda.
