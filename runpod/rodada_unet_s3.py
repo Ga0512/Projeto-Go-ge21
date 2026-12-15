@@ -291,6 +291,30 @@ def main():
                 raise ValueError("dataset incompleto: %d imagens, %d máscaras; esperado %d"
                                  % (n_imagens, n_mascaras, esperado))
             print("[dataset] sete bandas; %d pares" % esperado, flush=True)
+
+        # Datasets leves com varios bases (dataset_base = lista) nao guardam as
+        # estatisticas por-cena (p2/p98 etc.) que inferencia_cena.py exige, e a funcao
+        # estatisticas_cena so sabe herdar de um base-string. Aqui herdamos do primeiro
+        # base que as tiver e gravamos na receita do proprio dataset, antes de inferir.
+        if not a.skip_inference and not receita.get("resultado", {}).get("por_cena"):
+            bases = receita.get("dataset_base") or []
+            if isinstance(bases, str):
+                bases = [bases]
+            for base in bases:
+                rec_base_key = "Data/dados/datasets/%s/receita.json" % base
+                baixar_entrada(rec_base_key)
+                rb = json.loads((RAIZ / rec_base_key).read_text(encoding="utf-8"))
+                if (rb.get("bandas") == receita.get("bandas")
+                        and rb.get("resultado", {}).get("por_cena")):
+                    receita.setdefault("resultado", {})["por_cena"] = \
+                        rb["resultado"]["por_cena"]
+                    (dataset / "receita.json").write_text(
+                        json.dumps(receita, ensure_ascii=False), encoding="utf-8")
+                    print("[stats] estatisticas por-cena herdadas de %s" % base, flush=True)
+                    break
+            else:
+                raise ValueError("nenhum dataset_base tem estatisticas por-cena da cena")
+
         if a.inicializar:
             baixar_entrada(a.inicializar)
 
@@ -347,14 +371,18 @@ def main():
                 raise FileNotFoundError("treino terminou sem modelo_melhor.pth")
             salvar_etapa()
 
-        comando([PY, "-u", "unet_cnn/avaliar.py", "--nome", a.nome,
-                 "--dataset", "../Data/dados/datasets/" + a.dataset,
-                 "--splits", "validacao", "teste", "--lote", str(a.lote_val)], log)
-        if a.attention_input:
-            comando([PY, "-u", "unet_cnn/tools/analysis/audit_attention.py", "--name", a.nome,
+        if not inferencia_so:
+            comando([PY, "-u", "unet_cnn/avaliar.py", "--nome", a.nome,
                      "--dataset", "../Data/dados/datasets/" + a.dataset,
-                     "--batch-size", str(a.lote_val)], log)
-        salvar_etapa()
+                     "--splits", "validacao", "teste", "--lote", str(a.lote_val)], log)
+            if a.attention_input:
+                comando([PY, "-u", "unet_cnn/tools/analysis/audit_attention.py", "--name", a.nome,
+                         "--dataset", "../Data/dados/datasets/" + a.dataset,
+                         "--batch-size", str(a.lote_val)], log)
+            salvar_etapa()
+        else:
+            print("[avaliacao] pulada (inferencia so-receita; relatorio.json ja veio do S3)",
+                  flush=True)
 
         if a.skip_inference:
             print("[concluido] treino e avaliacao salvos no S3; inferencia ignorada",
