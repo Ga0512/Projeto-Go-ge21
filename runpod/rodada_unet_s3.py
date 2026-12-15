@@ -424,8 +424,32 @@ def main():
             raise FileNotFoundError("piloto sem classes.tif")
         salvar(run / "rodada_s3.log")
 
+        # Retomada a prova de crash: fora de US-GA-2 o volume nao monta, entao os blocos
+        # da cena ficam em disco efemero e morreriam com o pod. Recuperamos do S3 os que
+        # ja subiram e, durante a inferencia, subimos blocos+progresso a cada ~90 s. Um
+        # pod novo retoma de onde o anterior parou, em qualquer datacenter.
+        mapa_key = run_key + "/cena_" + a.cena
+        try:
+            baixar(cli, a.volume, mapa_key, str(mapa))
+            if (mapa / "progresso.txt").is_file():
+                print("[retomada-cena] blocos recuperados do S3", flush=True)
+        except Exception as erro:
+            print("[retomada-cena] nada a recuperar (%s)" % erro, flush=True)
+
+        _ultimo_sync = [0.0]
+
+        def sincronizar_cena(_linha):
+            agora = time.monotonic()
+            if agora - _ultimo_sync[0] < 90:
+                return
+            _ultimo_sync[0] = agora
+            for p in sorted(mapa.glob("bloco_*.tif")) + sorted(mapa.glob("faixa_*.tif")):
+                salvar(p)
+            salvar(mapa / "progresso.txt")
+
         comando(base_infer + ["--imagem", str(RAIZ / a.imagem),
-                             "--saida", str(mapa), "--ladrilho", str(a.ladrilho)], log)
+                             "--saida", str(mapa), "--ladrilho", str(a.ladrilho)],
+                log, ao_ler=sincronizar_cena)
         if not (mapa / "classes.tif").is_file():
             raise FileNotFoundError("inferência sem classes.tif")
         comando([PY, "-u", "unet_cnn/gerar_previa.py",
