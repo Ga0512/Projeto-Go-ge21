@@ -259,7 +259,12 @@ def main():
         t0 = time.monotonic()
         baixar_entrada(dataset_key)
         receita = json.loads((dataset / "receita.json").read_text(encoding="utf-8"))
-        completar_dataset_referenciado(dataset, receita, baixar_entrada)
+        # Rodada so de inferencia (--retomar, sem --continuar-treino): a receita basta
+        # (ordem das bandas + normalizacao). Nao remonta dataset leve nem baixa patches
+        # -- evita puxar dezenas de GB dos bases so pra inferir uma cena.
+        inferencia_so = a.retomar and not a.continuar_treino
+        if not inferencia_so:
+            completar_dataset_referenciado(dataset, receita, baixar_entrada)
         if a.skip_inference:
             if len(receita["bandas"]) != 7:
                 raise ValueError("dataset de treino nao tem sete bandas")
@@ -273,15 +278,19 @@ def main():
                          "NDVI_median", "NDVI_min", "NDVI_max", "NDVI_stdDev"]
             if receita["bandas"] != esperadas:
                 raise ValueError("dataset não tem as sete bandas na ordem esperada")
-        if not (dataset / "splits" / "treino.txt").is_file():
-            raise FileNotFoundError("dataset sem splits/treino.txt")
-        n_imagens = len(list((dataset / "images").glob("*.tif")))
-        n_mascaras = len(list((dataset / "masks").glob("*.tif")))
-        esperado = sum(receita["resultado"]["total_por_split"].values())
-        if (n_imagens, n_mascaras) != (esperado, esperado):
-            raise ValueError("dataset incompleto: %d imagens, %d máscaras; esperado %d"
-                             % (n_imagens, n_mascaras, esperado))
-        print("[dataset] sete bandas; %d pares" % esperado, flush=True)
+        if inferencia_so:
+            print("[dataset] inferencia (--retomar): usando so a receita, sem remontar "
+                  "nem validar patches (%d bandas)" % len(receita["bandas"]), flush=True)
+        else:
+            if not (dataset / "splits" / "treino.txt").is_file():
+                raise FileNotFoundError("dataset sem splits/treino.txt")
+            n_imagens = len(list((dataset / "images").glob("*.tif")))
+            n_mascaras = len(list((dataset / "masks").glob("*.tif")))
+            esperado = sum(receita["resultado"]["total_por_split"].values())
+            if (n_imagens, n_mascaras) != (esperado, esperado):
+                raise ValueError("dataset incompleto: %d imagens, %d máscaras; esperado %d"
+                                 % (n_imagens, n_mascaras, esperado))
+            print("[dataset] sete bandas; %d pares" % esperado, flush=True)
         if a.inicializar:
             baixar_entrada(a.inicializar)
 
